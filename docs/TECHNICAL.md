@@ -16,28 +16,40 @@ theming — see `src/index.css`. Icons from
 `@fontsource-variable/nunito-sans` so the PWA works offline without a Google Fonts
 dependency.
 
-**Backend** (`apps/backend/`) — Express + TypeScript, with SQLite (via `better-sqlite3`)
-for storage. No ORM; queries are plain SQL in `src/routes/`. Entries and settings are
-each a single table — see [Data model](#data-model) below.
+**Backend** (`apps/backend/`) — Express + TypeScript, with Postgres (via
+[`pg`](https://node-postgres.com)) for storage. No ORM; queries are plain
+parameterised SQL in `src/routes/`. See [Data model](#data-model) below.
+
+Schema changes are migrations in `src/migrations.ts`: an ordered list of
+`{ name, sql }`, applied by `migrate(db)` on every backend start. Each runs in its own
+transaction and is recorded in `schema_migrations`, so it only ever runs once. Add a
+new migration for every change instead of editing one that has already run somewhere
+that matters.
 
 **Deployment** — Docker Compose with two services, both built with the repo root as
 build context so they can install from the root lockfile. `frontend` is a multi-stage build
 that compiles the Vite app and serves it from a Caddy container, which also reverse
 proxies `/api/*` to the `backend` container over the internal compose network — so
-only `frontend` needs a public domain. `backend` persists its SQLite file to a named
-volume (`bean-data`) so data survives redeploys.
+only `frontend` needs a public domain. A third service, `postgres`, keeps its data in
+the `postgres-data` volume so it survives redeploys. Its port is published on
+`127.0.0.1` only (for local development and tests), never beyond the machine; set
+`POSTGRES_PORT` to move it and `POSTGRES_PASSWORD` to change the default password.
 
 ## Data model
 
-Two SQLite tables, both accessed through a single opaque JSON blob pattern for
-settings:
+Postgres tables (see `src/migrations.ts`):
 
-- **`entries`** — one row per logged event. `type` is the category (`diaper`,
+- **`children`** — one row per child: just a `name` (one name per child) and
+  `created_at`.
+- **`entries`** — one row per logged event, belonging to a child (`child_id`).
+  The API only exposes entries under their child:
+  `/api/children/:childId/entries`. `type` is the category (`diaper`,
   `bottle`, etc.), `occurred_at` is the user-entered `dd/mm/yyyy - HH:MM` string,
   `occurred_at_sort` is a derived `yyyy-mm-dd HH:MM` string used only for chronological
   sorting (the display string doesn't sort correctly on its own since the day comes
-  first), and `data` is a JSON blob of whatever fields that category needs.
-- **`settings`** — a single row holding one JSON blob: `{ defaults, enabledCategories
+  first), and `data` is a JSONB object with whatever fields that category needs.
+- **`settings`** — a single row (for now; settings become per child) holding one
+  JSONB blob: `{ defaults, enabledCategories
 }`. `defaults` holds the shared per-field pre-fill values shown in Settings;
   `enabledCategories` is a `{ [type]: boolean }` map (missing/`true` = shown,
   `false` = hidden). The backend treats this blob as opaque — it doesn't validate or
@@ -101,14 +113,21 @@ Unit tests use [Vitest](https://vitest.dev), configured once at the repo root
 `npm run test:coverage` adds a V8 coverage report.
 
 Backend routes are tested end to end over HTTP with
-[supertest](https://github.com/ladjs/supertest). To make that possible the backend is
-split into `openDb(filename)` (`src/db.ts`, opens SQLite and creates the schema),
-`createApp(db)` (`src/app.ts`, builds the Express app without listening) and
-`src/index.ts` (opens the real database file and listens). Tests call
-`createApp(openDb(":memory:"))` per test, so each one gets a fresh, empty database.
+[supertest](https://github.com/ladjs/supertest), against a real Postgres. The backend
+is split into `createDb(url)` (`src/db.ts`, a connection pool), `migrate(db)`
+(`src/migrations.ts`), `createApp(db)` (`src/app.ts`, builds the Express app without
+listening) and `src/index.ts` (connects, migrates, listens).
+
+Tests need Postgres running: `docker compose up -d postgres` (or point
+`TEST_DATABASE_URL` elsewhere). Each test calls `createTestDb()`
+(`src/testing/db.ts`), which creates a uniquely named schema, runs the migrations in
+it and drops it afterwards. So every test starts from an empty, fully migrated
+database, tests run in parallel without seeing each other, and the dev data in the
+`public` schema is never touched.
 
 The backend's `tsconfig.json` includes the test files so `npm run typecheck` checks
-them; `tsconfig.build.json` excludes them so they don't end up in `dist/`.
+them; `tsconfig.build.json` excludes them (and `src/testing/`) so they don't end up
+in `dist/`.
 
 When the Expo app arrives, its components get tested with Jest (`jest-expo`), Expo's
 supported runner. Logic should live in shared packages so it stays covered by Vitest.

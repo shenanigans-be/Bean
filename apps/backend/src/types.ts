@@ -10,10 +10,11 @@ export const ENTRY_TYPES = [
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
+/** A `children` row as node-postgres returns it. */
 export interface ChildRow {
   id: number;
   name: string;
-  created_at: string;
+  created_at: Date;
 }
 
 export interface Child {
@@ -23,7 +24,7 @@ export interface Child {
 }
 
 export function toChild(row: ChildRow): Child {
-  return { id: row.id, name: row.name, createdAt: row.created_at };
+  return { id: row.id, name: row.name, createdAt: row.created_at.toISOString() };
 }
 
 export const CHILD_NAME_MAX_LENGTH = 100;
@@ -36,6 +37,7 @@ export function parseChildName(value: unknown): string | null {
   return name;
 }
 
+/** An `entries` row as node-postgres returns it (JSONB parsed, timestamps as Date). */
 export interface EntryRow {
   id: number;
   child_id: number;
@@ -43,8 +45,8 @@ export interface EntryRow {
   occurred_at: string;
   occurred_at_sort: string;
   created_by: string | null;
-  created_at: string;
-  data: string;
+  created_at: Date;
+  data: Record<string, unknown>;
 }
 
 export interface Entry {
@@ -64,8 +66,8 @@ export function toEntry(row: EntryRow): Entry {
     type: row.type,
     occurredAt: row.occurred_at,
     createdBy: row.created_by,
-    createdAt: row.created_at,
-    data: JSON.parse(row.data),
+    createdAt: row.created_at.toISOString(),
+    data: row.data,
   };
 }
 
@@ -94,4 +96,16 @@ export function toSortKey(occurredAt: string): string {
   if (!match) return occurredAt;
   const [, dd, mm, yyyy, hh, min] = match;
   return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+}
+
+const MAX_POSTGRES_INTEGER = 2147483647;
+
+/**
+ * Parses a raw `:id` route param. Returns null unless it's a plain positive integer
+ * that fits a Postgres INTEGER, so lookups never hit the database with junk.
+ */
+export function parseId(raw: unknown): number | null {
+  if (typeof raw !== "string" || !/^[1-9]\d{0,9}$/.test(raw)) return null;
+  const id = Number(raw);
+  return id <= MAX_POSTGRES_INTEGER ? id : null;
 }

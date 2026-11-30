@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { openDb, type Db } from "../db.js";
+import type { Db } from "../db.js";
+import { createTestDb, type TestDb } from "../testing/db.js";
 import { createApp } from "../app.js";
 import { ENTRY_TYPES } from "../types.js";
 
+let testDb: TestDb;
 let db: Db;
 let app: ReturnType<typeof createApp>;
 let childId: number;
@@ -16,15 +18,16 @@ async function createChild(name: string): Promise<number> {
 }
 
 beforeEach(async () => {
-  db = openDb(":memory:");
+  testDb = await createTestDb();
+  db = testDb.db;
   app = createApp(db);
   childId = await createChild("Robin");
   entriesPath = `/api/children/${childId}/entries`;
 });
 
-afterEach(() => {
-  db.close();
+afterEach(async () => {
   vi.useRealTimers();
+  await testDb.close();
 });
 
 const validEntry = {
@@ -42,8 +45,9 @@ async function createEntry(overrides: Record<string, unknown> = {}, path = entri
   return res.body;
 }
 
-function rowCount(): number {
-  return (db.prepare("SELECT COUNT(*) AS n FROM entries").get() as { n: number }).n;
+async function rowCount(): Promise<number> {
+  const { rows } = await db.query<{ n: number }>("SELECT COUNT(*)::int AS n FROM entries");
+  return rows[0].n;
 }
 
 describe("GET /api/children/:childId/entries", () => {
@@ -104,15 +108,16 @@ describe("POST /api/children/:childId/entries", () => {
       createdAt: "2026-01-05T09:31:00.000Z",
       data: { amountMl: 120 },
     });
-    expect(rowCount()).toBe(1);
+    expect(await rowCount()).toBe(1);
   });
 
   it("stores the derived sort key alongside the display string", async () => {
     const created = await createEntry();
-    const row = db
-      .prepare("SELECT occurred_at, occurred_at_sort FROM entries WHERE id = ?")
-      .get(created.id);
-    expect(row).toEqual({
+    const { rows } = await db.query(
+      "SELECT occurred_at, occurred_at_sort FROM entries WHERE id = $1",
+      [created.id]
+    );
+    expect(rows[0]).toEqual({
       occurred_at: "05/01/2026 - 09:30",
       occurred_at_sort: "2026-01-05 09:30",
     });
@@ -157,7 +162,7 @@ describe("POST /api/children/:childId/entries", () => {
       .send({ ...validEntry, type });
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "Invalid or missing type" });
-    expect(rowCount()).toBe(0);
+    expect(await rowCount()).toBe(0);
   });
 
   it.each([
@@ -173,7 +178,7 @@ describe("POST /api/children/:childId/entries", () => {
       .send({ ...validEntry, occurredAt });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/occurredAt/);
-    expect(rowCount()).toBe(0);
+    expect(await rowCount()).toBe(0);
   });
 
   it.each([
@@ -187,13 +192,13 @@ describe("POST /api/children/:childId/entries", () => {
       .send({ ...validEntry, data });
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "data must be an object" });
-    expect(rowCount()).toBe(0);
+    expect(await rowCount()).toBe(0);
   });
 
   it("rejects a request without a JSON body", async () => {
     const res = await request(app).post(entriesPath);
     expect(res.status).toBe(400);
-    expect(rowCount()).toBe(0);
+    expect(await rowCount()).toBe(0);
   });
 
   it("rejects malformed JSON", async () => {
@@ -202,7 +207,7 @@ describe("POST /api/children/:childId/entries", () => {
       .set("Content-Type", "application/json")
       .send('{"type": "bottle"');
     expect(res.status).toBe(400);
-    expect(rowCount()).toBe(0);
+    expect(await rowCount()).toBe(0);
   });
 });
 
@@ -383,7 +388,7 @@ describe("entries are scoped to their child", () => {
     it("POST returns 404 and stores nothing", async () => {
       const res = await request(app).post(badPath).send(validEntry);
       expect(res.status).toBe(404);
-      expect(rowCount()).toBe(0);
+      expect(await rowCount()).toBe(0);
     });
 
     it("PUT returns 404", async () => {
@@ -396,7 +401,7 @@ describe("entries are scoped to their child", () => {
       const created = await createEntry();
       const res = await request(app).delete(`${badPath}/${created.id}`);
       expect(res.status).toBe(404);
-      expect(rowCount()).toBe(1);
+      expect(await rowCount()).toBe(1);
     });
   });
 });

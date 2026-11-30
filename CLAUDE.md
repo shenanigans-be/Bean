@@ -55,9 +55,15 @@ no-accounts shared-settings model, is on its way out).
 
 - npm workspaces monorepo: root `package.json` + one root `package-lock.json`;
   workspaces live in `apps/*` (and `packages/*` once shared packages exist).
-  `apps/frontend/` — Vite + React 19 + TS. `apps/backend/` — Express 5 +
-  better-sqlite3, one SQLite file (`apps/backend/data/bean.db`). Install with
+  `apps/frontend/` — Vite + React 19 + TS. `apps/backend/` — Express 5 + Postgres
+  via `pg` (plain parameterised SQL, no ORM). Schema changes go in
+  `src/migrations.ts` as a new migration (applied on startup). Install with
   `npm install` at the root only; per-app lockfiles are gone.
+- **npm lockfile gotcha**: npm 11.5.1 drops esbuild/rolldown platform binaries from
+  `package-lock.json` on any `npm install <pkg>` (npm/cli#4828). To add or remove a
+  dependency: edit the `package.json`, then `rm -rf node_modules apps/*/node_modules
+  package-lock.json && npm install`, and diff the old vs new lockfile versions to
+  make sure only the intended packages changed.
 - Docker builds use the repo root as build context (see `docker-compose.yml`) so
   they can use the root lockfile; ignores are in the root `.dockerignore`.
 - **Everything server-side is shared by everyone using the app** — there's one global
@@ -83,6 +89,9 @@ no-accounts shared-settings model, is on its way out).
 
 ## Dev workflow
 
+- Postgres for dev and tests runs in Docker: `docker compose up -d postgres` (from the
+  repo root, published on `127.0.0.1:5432`). `npm run dev:backend` defaults
+  `DATABASE_URL` to it.
 - `.claude/launch.json` only starts the frontend (`npm run dev -w frontend -- --host`,
   port 5173, proxies `/api` → `:3001`). The backend is not auto-started — run
   `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
@@ -98,8 +107,9 @@ no-accounts shared-settings model, is on its way out).
   `apps/*`): `npm test`, `npm run test:watch`, `npm run test:coverage`. Tests sit
   next to the code as `*.test.ts`. The future Expo app uses Jest (jest-expo) for
   its components only — keep logic in shared packages so it's tested with Vitest.
-- Every backend route has supertest tests (`src/routes/*.test.ts`) against
-  `createApp(openDb(":memory:"))`. New or changed routes get tests the same way:
+- Every backend route has supertest tests (`src/routes/*.test.ts`) against a real
+  Postgres: `createTestDb()` (`src/testing/db.ts`) gives each test its own freshly
+  migrated schema. Tests need `docker compose up -d postgres`. New or changed routes get tests the same way:
   happy path, every validation branch, 404s, and that failed requests change nothing.
 - Backend has two tsconfigs: `tsconfig.json` typechecks everything incl. tests
   (`npm run typecheck`), `tsconfig.build.json` emits `dist/` without test files.

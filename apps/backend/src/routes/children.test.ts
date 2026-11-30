@@ -1,19 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { openDb, type Db } from "../db.js";
+import type { Db } from "../db.js";
+import { createTestDb, type TestDb } from "../testing/db.js";
 import { createApp } from "../app.js";
 
+let testDb: TestDb;
 let db: Db;
 let app: ReturnType<typeof createApp>;
 
-beforeEach(() => {
-  db = openDb(":memory:");
+beforeEach(async () => {
+  testDb = await createTestDb();
+  db = testDb.db;
   app = createApp(db);
 });
 
-afterEach(() => {
-  db.close();
+afterEach(async () => {
   vi.useRealTimers();
+  await testDb.close();
 });
 
 async function createChild(name: string) {
@@ -22,8 +25,9 @@ async function createChild(name: string) {
   return res.body;
 }
 
-function childCount(): number {
-  return (db.prepare("SELECT COUNT(*) AS n FROM children").get() as { n: number }).n;
+async function childCount(): Promise<number> {
+  const { rows } = await db.query<{ n: number }>("SELECT COUNT(*)::int AS n FROM children");
+  return rows[0].n;
 }
 
 const invalidNames: [string, unknown][] = [
@@ -63,7 +67,7 @@ describe("POST /api/children", () => {
       name: "Robin",
       createdAt: "2026-01-05T09:31:00.000Z",
     });
-    expect(childCount()).toBe(1);
+    expect(await childCount()).toBe(1);
   });
 
   it("trims the name", async () => {
@@ -86,13 +90,13 @@ describe("POST /api/children", () => {
     const res = await request(app).post("/api/children").send({ name });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/name/);
-    expect(childCount()).toBe(0);
+    expect(await childCount()).toBe(0);
   });
 
   it("rejects a request without a JSON body", async () => {
     const res = await request(app).post("/api/children");
     expect(res.status).toBe(400);
-    expect(childCount()).toBe(0);
+    expect(await childCount()).toBe(0);
   });
 });
 

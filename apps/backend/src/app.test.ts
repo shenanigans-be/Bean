@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
-import { openDb, type Db } from "./db.js";
+import { createTestDb, type TestDb } from "./testing/db.js";
 import { createApp } from "./app.js";
 
-let db: Db;
+let testDb: TestDb;
 let app: ReturnType<typeof createApp>;
 
-beforeEach(() => {
-  db = openDb(":memory:");
-  app = createApp(db);
+beforeEach(async () => {
+  testDb = await createTestDb();
+  app = createApp(testDb.db);
 });
 
-afterEach(() => {
-  db.close();
+afterEach(async () => {
+  await testDb.close();
 });
 
 describe("GET /api/health", () => {

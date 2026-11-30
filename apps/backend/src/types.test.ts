@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isValidOccurredAt,
   parseChildName,
+  parseId,
   toChild,
   toEntry,
   toSortKey,
@@ -70,7 +71,7 @@ describe("toSortKey", () => {
 });
 
 describe("toEntry", () => {
-  it("maps a DB row to the API shape and parses the data JSON", () => {
+  it("maps a DB row to the API shape", () => {
     const row: EntryRow = {
       id: 7,
       child_id: 3,
@@ -78,8 +79,8 @@ describe("toEntry", () => {
       occurred_at: "05/01/2026 - 09:30",
       occurred_at_sort: "2026-01-05 09:30",
       created_by: "Sam",
-      created_at: "2026-01-05T09:31:00.000Z",
-      data: '{"amountMl":120}',
+      created_at: new Date("2026-01-05T09:31:00.000Z"),
+      data: { amountMl: 120 },
     };
 
     expect(toEntry(row)).toEqual({
@@ -118,7 +119,35 @@ describe("parseChildName", () => {
 describe("toChild", () => {
   it("maps a DB row to the API shape", () => {
     expect(
-      toChild({ id: 3, name: "Robin", created_at: "2026-01-05T09:00:00.000Z" })
+      toChild({ id: 3, name: "Robin", created_at: new Date("2026-01-05T09:00:00.000Z") })
     ).toEqual({ id: 3, name: "Robin", createdAt: "2026-01-05T09:00:00.000Z" });
+  });
+});
+
+describe("parseId", () => {
+  it.each([
+    ["1", 1],
+    ["42", 42],
+    ["2147483647", 2147483647],
+  ])("parses %s", (raw, expected) => {
+    expect(parseId(raw)).toBe(expected);
+  });
+
+  it.each([
+    ["zero", "0"],
+    ["negative", "-1"],
+    ["leading zero", "01"],
+    ["decimal", "1.5"],
+    ["exponent", "1e3"],
+    ["letters", "abc"],
+    ["trailing letters", "12abc"],
+    ["whitespace", " 1"],
+    ["empty", ""],
+    ["too big for a Postgres INTEGER", "2147483648"],
+    ["way too big", "99999999999999999999"],
+    ["not a string", 1],
+    ["undefined", undefined],
+  ])("returns null for %s", (_label, raw) => {
+    expect(parseId(raw)).toBeNull();
   });
 });

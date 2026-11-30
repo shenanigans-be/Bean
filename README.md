@@ -50,7 +50,8 @@ This is meant to be self-hosted. If you're comfortable with Docker, this is a fe
 2. Create a new "Docker Compose" resource pointing at this repo's `docker-compose.yml`.
 3. Give the `frontend` service a public domain. That's the only piece that needs one —
    it serves the app and forwards API calls to the `backend` service internally.
-4. Done. The `bean-data` volume keeps your data across redeploys.
+4. Done. The database (Postgres, included) keeps your data in the `postgres-data`
+   volume across redeploys.
 
 ### Or plain Docker, on any machine
 
@@ -63,10 +64,14 @@ Serves the whole thing on `http://localhost:3000` (change the port in
 
 ### Running it for development
 
-Install once from the repo root:
+Install once from the repo root, and start the database (Postgres, in Docker):
 
 ```bash
 npm install
+```
+
+```bash
+docker compose up -d postgres
 ```
 
 Then two servers, in separate terminals:
@@ -80,7 +85,7 @@ npm run dev:frontend
 ```
 
 The frontend runs on `http://localhost:5173` and proxies API calls to the backend on
-`:3001`.
+`:3001`. Tests (`npm test`) also need the database running.
 
 Curious how it's built? See [docs/TECHNICAL.md](docs/TECHNICAL.md) for the stack and
 architecture.

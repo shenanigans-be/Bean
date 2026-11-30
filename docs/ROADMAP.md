@@ -56,7 +56,12 @@ against them.
 
 ## Open decisions
 
-None right now.
+- [ ] **Shared API contract library**: the user would rather "just have types" than
+      zod. io-ts (suggested) does the same job as zod (runtime codecs, types derived
+      from them) but has had no release since Dec 2024. Options: zod, valibot,
+      Effect Schema (io-ts's spiritual successor), or plain shared TS types with
+      hand-written validation in the backend (types only, nothing checks requests
+      at runtime against them).
 
 ## 1. Accounts and authentication
 
@@ -112,7 +117,9 @@ multi-tenant: caregivers ↔ children, many-to-many.
       all of the inviter's children as checkboxes, all checked by default
 - [ ] Every caregiver is a full admin of the child: invite, remove others, edit,
       delete
-- [ ] Split today's global settings into per-child vs per-caregiver vs per-device
+- [ ] **Settings are per child**, and every caregiver of that child can edit them
+      (enabled categories, defaults). Replaces today's single global settings row.
+      Per-caregiver / per-device settings (theme etc.) stay separate.
 - [ ] Entry times stay local time with no time zone (as `occurredAt` is today):
       "14:30" means 14:30 wherever the caregiver was. Document this in
       `docs/TECHNICAL.md` and the user docs, including the known trade-off (travel
@@ -227,9 +234,11 @@ raises the bar.
 ## 9. Infrastructure and operations
 
 - [ ] Hosting on a Leafcloud VPS: provisioning, OS updates, firewall, TLS
-- [ ] Move from SQLite (better-sqlite3) to Postgres: driver/query layer, schema
-      migrations tool, Postgres service in `docker-compose.yml` so self-hosting stays
-      one `docker compose up`
+- [x] Move from SQLite to Postgres: `pg` with plain SQL, migrations in
+      `src/migrations.ts` applied on startup, Postgres service in
+      `docker-compose.yml` so self-hosting stays one `docker compose up`
+- [ ] Proper secrets for production (the compose default password is only fine
+      because Postgres isn't reachable from outside the machine)
 - [ ] Separate Postgres roles: app vs admin console (§6), each with only the
       permissions it needs
 - [ ] Backups via `pg_dump` (or WAL archiving) to storage off the VPS
@@ -241,8 +250,9 @@ raises the bar.
 - [x] Unit test setup: Vitest across all workspaces, run from the root
 - [ ] Jest (jest-expo) for the Expo app's components once the app exists; logic
       lives in shared packages and is tested with Vitest
-- [ ] Run tests, typecheck and lint in CI
-- [x] Backend routes covered by supertest tests against an in-memory database
+- [ ] Run tests, typecheck and lint in CI (needs a Postgres service for the tests)
+- [x] Backend routes covered by supertest tests against real Postgres (one
+      migrated schema per test)
 - [ ] Validation gaps found while testing routes (tests currently cover the intended
       behavior only): `PUT /api/settings` without a JSON body returns 200 and wipes
       the shared settings to `{}`; `PUT /api/settings` accepts a JSON array; entry
@@ -258,7 +268,6 @@ Postgres), so rename as part of that work rather than as a separate pass.
 - [ ] Page title, PWA manifest name, app display names, onboarding/UI copy
 - [ ] Package names (`apps/backend/package.json`, the new app and shared packages)
 - [ ] `localStorage` keys `bean.*` (just rename, no migration)
-- [ ] DB file `bean.db` and Docker volume `bean-data` (just rename, no migration)
 - [ ] Repo name/folder, domain, app store bundle IDs (bundle IDs can't change after
       publishing, so get them right the first time)
 - [ ] Maybe: an icon that's a sprout rather than beans (keep the Credits section

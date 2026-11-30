@@ -2,8 +2,6 @@
 # is available.
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
-    && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
@@ -21,8 +19,7 @@ COPY --from=builder /app/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
 COPY apps/backend/package.json ./apps/backend/
 
-ENV DATA_DIR=/app/data
-VOLUME /app/data
+# DATABASE_URL must be set (see docker-compose.yml).
 EXPOSE 3001
 
 WORKDIR /app/apps/backend
