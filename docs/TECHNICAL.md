@@ -1,5 +1,8 @@
 # Technical overview
 
+This describes Beansprout as it is today. The planned stack (Expo, Postgres, caregiver
+accounts) is in [ROADMAP.md](ROADMAP.md).
+
 ## Stack
 
 **Frontend** (`frontend/`) — React + TypeScript, built with Vite. Installable PWA via
@@ -35,6 +38,15 @@ settings:
   `enabledCategories` is a `{ [type]: boolean }` map (missing/`true` = shown,
   `false` = hidden). The backend treats this blob as opaque — it doesn't validate or
   migrate its shape, so the frontend owns the contract.
+
+### Entry times are local time, on purpose
+
+`occurred_at` has no time zone. "14:30" means 14:30 wherever the caregiver was when
+it happened, and it's shown as 14:30 to everyone. This is deliberate: the app records
+when a diaper was changed or a feed happened in the family's day, not a precise moment
+to coordinate across continents. The one known trade-off is that after travelling
+across time zones, entries around the trip can look out of order. Keep it this way
+when the backend moves to Postgres.
 
 Adding a new category means: add it to `ENTRY_TYPES` in both
 `backend/src/types.ts` and `frontend/src/types.ts`, add its data interface and default

@@ -1,15 +1,15 @@
-# Bean
+# Beansprout
 
 A baby tracker for two people, built to stay out of your way.
 
 <p align="center">
-  <img src="docs/screenshots/main-light.png" width="360" alt="Bean's log screen" />
+  <img src="docs/screenshots/main-light.png" width="360" alt="Beansprout's log screen" />
   <img src="docs/screenshots/entry-form.png" width="360" alt="Logging a bottle feed" />
 </p>
 
 ## What is this?
 
-Bean logs the things new parents care about tracking — diapers, feeds, sleep,
+Beansprout logs the things new parents care about tracking — diapers, feeds, sleep,
 meds, whatever — without turning into another app full of ads, graphs, streaks, and screens
 you don't need. You're not running post-graduate data-analysis on your baby. It's just "log something", "see what's been logged". That's it. That's the whole app.
 
@@ -23,6 +23,22 @@ filters. You can add it as an app to your home screen for easy access.
 > data. If you host this somewhere private that's fine, but keep that in mind when it's publicly available. Doxx your baby at your own risk (no personal info — except for,  you know, when they pooped — is shown). 
 
 This app was entirely vibe-coded while taking care of a 3-day old baby, so I can personally guarantee that it is "baby-brain-fog" proof.
+
+## Where this is going
+
+Beansprout (formerly "Bean") is growing from a self-hosted app into a full product:
+proper accounts for every caregiver, more than one child, and real iOS and Android
+apps next to the web version. Some things won't change:
+
+- **Your data is yours.** Exporting everything is one tap, instant and complete.
+  No lock-in.
+- **Your data is never sold.** Not to advertisers, not to anyone, in any form.
+- **Still open source and self-hostable.** The hosted version is a convenience, not a
+  trap.
+- **Hosted green**, on [Leafcloud](https://www.leaf.cloud).
+- **Still minimal.** "Log something, see what's been logged."
+
+The full plan lives in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Installing
 

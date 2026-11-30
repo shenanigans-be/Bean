@@ -1,14 +1,43 @@
-# Bean
+# Beansprout
 
-A baby tracker for two people, self-hosted, no accounts. Deliberately minimal: "log
-something, see what's been logged." One exception exists — a plain-text Insights
-screen comparing this week to last week per category, no charts — added because the
-user asked for that specific thing, not because the door is now open to analytics in
-general. Still resist graphs/streaks/dashboards by default, and **confirm scope with
-the user before building any new feature** rather than implementing it unprompted —
-minimalism here is a deliberate choice, not something to quietly work around. See
-[README.md](README.md) for the product pitch and [docs/TECHNICAL.md](docs/TECHNICAL.md)
-for the stack writeup.
+A baby tracker, formerly called **Bean** (renamed to Beansprout in Nov 2026; the code
+still says `bean` in places — package names, `localStorage` keys, the DB file, the
+Docker volume — until the rename todo in the roadmap is done).
+
+Deliberately minimal: "log something, see what's been logged." One exception exists —
+a plain-text Insights screen comparing this week to last week per category, no charts
+— added because the user asked for that specific thing, not because the door is now
+open to analytics in general. Still resist graphs/streaks/dashboards by default, and
+**confirm scope with the user before building any new feature** rather than
+implementing it unprompted — minimalism here is a deliberate choice, not something to
+quietly work around. See [README.md](README.md) for the product pitch and
+[docs/TECHNICAL.md](docs/TECHNICAL.md) for the stack writeup.
+
+## Where it's going: hosted product
+
+Beansprout is turning from a self-hosted, no-accounts tracker for two people into a
+hosted product with caregiver accounts and native apps.
+**[docs/ROADMAP.md](docs/ROADMAP.md) is the source of truth** for the plan,
+principles and decisions. Keep it updated as work lands and as new decisions are
+made, and check it before proposing designs. The key points:
+
+- **Principles** (check designs against these): no walled garden (exports easy,
+  instant, complete), never sell user data in any form, open source (MIT) and easy to
+  self-host, green hosting (Leafcloud VPS), inclusive wording (accounts are
+  *caregivers*), still minimal.
+- **Stack direction**: one Expo (React Native) codebase for iOS, Android and web,
+  replacing the Vite frontend; shared API schema package (runtime schemas, e.g. zod)
+  between backend and app; Postgres replacing SQLite; separate VPN-only admin console
+  on the same DB.
+- **Caregivers ↔ children**, many-to-many, every caregiver a full admin of the child.
+  Safeguards (soft deletes, removed caregivers keep read-only access to data up to
+  their removal, deletion notice periods) are spelled out in the roadmap.
+- **Free for everyone for now.** Billing research is parked in the roadmap.
+- **Entry times are local time, no time zones** — deliberate, keep it that way.
+- **English first, more languages coming**: no hardcoded UI strings in new code;
+  labels go in per-language JSON files.
+
+The sections below describe the app **as it is today**.
 
 ## Shape of the app
 
@@ -43,8 +72,10 @@ for the stack writeup.
 - Before calling a UI change done: exercise it in the Browser pane preview (not just
   code-read), check both light and dark mode, run `cd frontend && npx tsc -b` and
   `npm run lint` clean. This user actually looks at screenshots/behavior, not just diffs.
-- No test suite exists (frontend or backend) — verification is manual/browser-based plus
-  typecheck + lint.
+- **Keep everything unit tested.** The user wants all code covered by unit tests going
+  forward. No test suite exists yet (frontend or backend) — setting one up is a
+  roadmap item. Until then verification is manual/browser-based plus typecheck +
+  lint; once it exists, new and changed code ships with tests.
 
 ## Working style this user has confirmed (not just my defaults)
 
@@ -53,6 +84,8 @@ for the stack writeup.
   session where features were shipped and committed turn after turn with no request to
   commit and no pushback. Still use judgment (batch related work into one commit, don't
   commit half-finished things), but don't ask permission first in this repo.
+  Reconfirmed by the user on 2026-11-30: this repo is an explicit exception to the
+  "never commit" rule in their global instructions. Still never push.
 - Avoid dropdowns/native pickers/fiddly widgets for input — plain text fields with
   light-touch JS formatting are preferred (see the date field saga above).
 - Keep feature scope tight; if a refactor rides along with a feature (e.g. the
