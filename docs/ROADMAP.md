@@ -49,6 +49,10 @@ against them.
   its name.
 
 - **Database: Postgres**, replacing SQLite. See §9.
+- **No backward compatibility.** The only existing install holds test data, and the
+  user's own household keeps running the current no-accounts version separately.
+  The new product starts clean: no data migrations, no compatibility shims, rename
+  and restructure freely.
 
 ## Open decisions
 
@@ -110,7 +114,6 @@ multi-tenant: caregivers ↔ children, many-to-many.
       "14:30" means 14:30 wherever the caregiver was. Document this in
       `docs/TECHNICAL.md` and the user docs, including the known trade-off (travel
       across time zones can make entries look out of order).
-- [ ] Migration path for existing self-hosted data (import)
 
 ### Safeguards, since everyone is a full admin
 
@@ -223,8 +226,6 @@ raises the bar.
 - [ ] Move from SQLite (better-sqlite3) to Postgres: driver/query layer, schema
       migrations tool, Postgres service in `docker-compose.yml` so self-hosting stays
       one `docker compose up`
-- [ ] One-off migration of existing SQLite data into Postgres (ties in with the
-      import in §5)
 - [ ] Separate Postgres roles: app vs admin console (§6), each with only the
       permissions it needs
 - [ ] Backups via `pg_dump` (or WAL archiving) to storage off the VPS
@@ -247,10 +248,8 @@ Postgres), so rename as part of that work rather than as a separate pass.
 
 - [ ] Page title, PWA manifest name, app display names, onboarding/UI copy
 - [ ] Package names (`apps/backend/package.json`, the new app and shared packages)
-- [ ] `localStorage` keys `bean.*` (migrate existing values, or drop them if the
-      Expo app replaces this storage anyway)
-- [ ] DB file `bean.db` and Docker volume `bean-data`: renaming the volume loses data
-      for existing self-hosters unless they migrate, so document it or leave the name
+- [ ] `localStorage` keys `bean.*` (just rename, no migration)
+- [ ] DB file `bean.db` and Docker volume `bean-data` (just rename, no migration)
 - [ ] Repo name/folder, domain, app store bundle IDs (bundle IDs can't change after
       publishing, so get them right the first time)
 - [ ] Maybe: an icon that's a sprout rather than beans (keep the Credits section

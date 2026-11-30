@@ -33,6 +33,10 @@ made, and check it before proposing designs. The key points:
   Safeguards (soft deletes, removed caregivers keep read-only access to data up to
   their removal, deletion notice periods) are spelled out in the roadmap.
 - **Free for everyone for now.** Billing research is parked in the roadmap.
+- **No backward compatibility.** Existing data is test data only, and the user's own
+  household keeps running the current no-accounts version separately. Don't write
+  data migrations or compatibility shims for the old app; change schemas, keys and
+  names freely.
 - **Entry times are local time, no time zones** — deliberate, keep it that way.
 - **English first, more languages coming**: no hardcoded UI strings in new code;
   labels go in per-language JSON files.
