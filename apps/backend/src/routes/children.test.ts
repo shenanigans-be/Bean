@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { Child } from "@beansprout/shared";
 import type { Db } from "../db.js";
 import { createTestDb, type TestDb } from "../testing/db.js";
 import { createApp } from "../app.js";
@@ -22,7 +23,7 @@ afterEach(async () => {
 async function createChild(name: string) {
   const res = await request(app).post("/api/children").send({ name });
   expect(res.status).toBe(201);
-  return res.body;
+  return Child.parse(res.body);
 }
 
 async function childCount(): Promise<number> {
@@ -35,6 +36,7 @@ const invalidNames: [string, unknown][] = [
   ["empty", ""],
   ["whitespace only", "   "],
   ["not a string", 42],
+  ["null", null],
   ["longer than 100 characters", "a".repeat(101)],
 ];
 
@@ -89,7 +91,13 @@ describe("POST /api/children", () => {
   it.each(invalidNames)("rejects a name that is %s", async (_label, name) => {
     const res = await request(app).post("/api/children").send({ name });
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/name/);
+    expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(["name"]);
+    expect(await childCount()).toBe(0);
+  });
+
+  it("rejects unknown fields", async () => {
+    const res = await request(app).post("/api/children").send({ name: "Robin", id: 5 });
+    expect(res.status).toBe(400);
     expect(await childCount()).toBe(0);
   });
 
@@ -151,7 +159,7 @@ describe("PUT /api/children/:childId", () => {
       const res = await request(app).put(`/api/children/${child.id}`).send({ name });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/name/);
+      expect(res.body.issues.map((i: { path: string }) => i.path)).toEqual(["name"]);
       const get = await request(app).get(`/api/children/${child.id}`);
       expect(get.body).toEqual(child);
     }

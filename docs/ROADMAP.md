@@ -33,8 +33,10 @@ against them.
   §2 for when that happens.
 - **One Expo (React Native) codebase for iOS, Android and web.** The current Vite UI
   gets replaced, not maintained alongside. See §4.
-- **Shared API types** between backend, web and native apps to avoid integration
-  errors. See §4.
+- **Shared types with zod, one type from database to frontend.** A child or an entry
+  has exactly one type (`@beansprout/shared`), used by the database queries, the API
+  and the apps, and is never converted from one type to another along the way. A
+  test checks the migrated database against those types. See §4.
 - **Caregiver model:** every caregiver with access to a child is a full admin of that
   child (invite, remove, edit, delete). See §3.
 - **Stays open source and self-hostable, MIT license.**
@@ -56,12 +58,7 @@ against them.
 
 ## Open decisions
 
-- [ ] **Shared API contract library**: the user would rather "just have types" than
-      zod. io-ts (suggested) does the same job as zod (runtime codecs, types derived
-      from them) but has had no release since Dec 2024. Options: zod, valibot,
-      Effect Schema (io-ts's spiritual successor), or plain shared TS types with
-      hand-written validation in the backend (types only, nothing checks requests
-      at runtime against them).
+None right now.
 
 ## 1. Accounts and authentication
 
@@ -160,10 +157,11 @@ multi-tenant: caregivers ↔ children, many-to-many.
       including category labels from `ENTRY_META`, plurals and the Insights copy.
       Server-generated text (emails, notifications) uses the same approach. Keep the
       stored date format fixed; only the displayed format may vary per language.
-- [ ] Shared API contract package used by backend and clients. Prefer runtime schemas
-      (e.g. zod) over bare TS types: types *and* request validation from one source,
-      so the backend can't accept what the app types don't describe. Also replaces
-      the duplicated `OCCURRED_AT_RE` in frontend and backend.
+- [x] Shared API contract package `packages/shared` (`@beansprout/shared`): zod
+      schemas for Child, Entry (typed `data` per category), Settings and request
+      bodies; the backend validates with them and queries return those exact shapes
+- [ ] Expo app imports `@beansprout/shared` for all API types (the old Vite frontend
+      still has its own copies and isn't updated)
 - [ ] Shared logic package (datetime formatting, stats, entry summaries) used by web
       and native
 - [ ] Offline logging + sync (logging at 3am with bad signal must not fail)
@@ -253,10 +251,11 @@ raises the bar.
 - [ ] Run tests, typecheck and lint in CI (needs a Postgres service for the tests)
 - [x] Backend routes covered by supertest tests against real Postgres (one
       migrated schema per test)
-- [ ] Validation gaps found while testing routes (tests currently cover the intended
-      behavior only): `PUT /api/settings` without a JSON body returns 200 and wipes
-      the shared settings to `{}`; `PUT /api/settings` accepts a JSON array; entry
-      `data` accepts an array on POST and PUT
+- [x] Validation gaps found while testing routes (settings wiped by a bodyless PUT,
+      arrays accepted as settings or entry data): fixed by validating with the shared
+      zod schemas
+- [x] Congruity test (`apps/backend/src/schema.test.ts`): migrated tables vs shared
+      types (fields, types, nullability, no unmapped columns)
 - [ ] Everything unit tested, existing code included. Highest priority: auth and data
       access rules (a caregiver must never see a child they don't have access to)
 

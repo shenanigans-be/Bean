@@ -1,19 +1,7 @@
 import { Router } from "express";
-import type { Db } from "../db.js";
-import {
-  ENTRY_TYPES,
-  isValidOccurredAt,
-  parseId,
-  toEntry,
-  toSortKey,
-  type EntryRow,
-} from "../types.js";
-
-const INVALID_OCCURRED_AT_ERROR = "occurredAt must match dd/mm/yyyy - HH:MM and be a real date";
-
-function cleanCreatedBy(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
+import { NewEntry, entryUpdate, toSortKey, type Entry } from "@beansprout/shared";
+import { ENTRY_COLUMNS, type Db } from "../db.js";
+import { parseId, sendNotFound, sendValidationError } from "../http.js";
 
 /**
  * Entries of one child. Mounted at /api/children/:childId/entries by the children
@@ -23,84 +11,77 @@ function cleanCreatedBy(value: unknown): string | null {
 export function entriesRouter(db: Db): Router {
   const router = Router();
 
+  async function findEntry(childId: number, rawId: unknown): Promise<Entry | undefined> {
+    const id = parseId(rawId);
+    if (id === null) return undefined;
+    const { rows } = await db.query<Entry>(
+      `SELECT ${ENTRY_COLUMNS} FROM entries WHERE id = $1 AND child_id = $2`,
+      [id, childId]
+    );
+    return rows[0];
+  }
+
   router.get("/", async (_req, res) => {
-    const { rows } = await db.query<EntryRow>(
-      "SELECT * FROM entries WHERE child_id = $1 ORDER BY occurred_at_sort DESC, id DESC",
+    const { rows } = await db.query<Entry>(
+      `SELECT ${ENTRY_COLUMNS} FROM entries
+       WHERE child_id = $1 ORDER BY occurred_at_sort DESC, id DESC`,
       [res.locals.childId]
     );
-    res.json(rows.map(toEntry));
+    res.json(rows satisfies Entry[]);
   });
 
   router.post("/", async (req, res) => {
-    const { type, occurredAt, createdBy, data } = req.body ?? {};
-
-    if (!ENTRY_TYPES.includes(type)) {
-      res.status(400).json({ error: "Invalid or missing type" });
-      return;
-    }
-    if (!isValidOccurredAt(occurredAt)) {
-      res.status(400).json({ error: INVALID_OCCURRED_AT_ERROR });
-      return;
-    }
-    if (typeof data !== "object" || data === null) {
-      res.status(400).json({ error: "data must be an object" });
+    const input = NewEntry.safeParse(req.body);
+    if (!input.success) {
+      sendValidationError(res, input.error);
       return;
     }
 
-    const { rows } = await db.query<EntryRow>(
+    const { type, occurredAt, createdBy, data } = input.data;
+    const { rows } = await db.query<Entry>(
       `INSERT INTO entries (child_id, type, occurred_at, occurred_at_sort, created_by, created_at, data)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${ENTRY_COLUMNS}`,
       [
         res.locals.childId,
         type,
         occurredAt,
         toSortKey(occurredAt),
-        cleanCreatedBy(createdBy),
+        createdBy,
         new Date(),
         JSON.stringify(data),
       ]
     );
-    res.status(201).json(toEntry(rows[0]));
+    res.status(201).json(rows[0] satisfies Entry);
   });
 
   router.put("/:id", async (req, res) => {
-    const id = parseId(req.params.id);
-    const { rows: existing } =
-      id === null
-        ? { rows: [] }
-        : await db.query<EntryRow>("SELECT id FROM entries WHERE id = $1 AND child_id = $2", [
-            id,
-            res.locals.childId,
-          ]);
-    if (existing.length === 0) {
-      res.status(404).json({ error: "Not found" });
+    const existing = await findEntry(res.locals.childId, req.params.id);
+    if (!existing) {
+      sendNotFound(res);
       return;
     }
 
-    const { occurredAt, createdBy, data } = req.body ?? {};
-
-    if (!isValidOccurredAt(occurredAt)) {
-      res.status(400).json({ error: INVALID_OCCURRED_AT_ERROR });
-      return;
-    }
-    if (typeof data !== "object" || data === null) {
-      res.status(400).json({ error: "data must be an object" });
+    // The type can't change, so data is checked against the existing entry's type.
+    const input = entryUpdate(existing.type).safeParse(req.body);
+    if (!input.success) {
+      sendValidationError(res, input.error);
       return;
     }
 
-    const { rows } = await db.query<EntryRow>(
+    const { occurredAt, createdBy, data } = input.data;
+    const { rows } = await db.query<Entry>(
       `UPDATE entries SET occurred_at = $1, occurred_at_sort = $2, created_by = $3, data = $4
-       WHERE id = $5 AND child_id = $6 RETURNING *`,
+       WHERE id = $5 AND child_id = $6 RETURNING ${ENTRY_COLUMNS}`,
       [
         occurredAt,
         toSortKey(occurredAt),
-        cleanCreatedBy(createdBy),
+        createdBy,
         JSON.stringify(data),
-        id,
+        existing.id,
         res.locals.childId,
       ]
     );
-    res.json(toEntry(rows[0]));
+    res.json(rows[0] satisfies Entry);
   });
 
   router.delete("/:id", async (req, res) => {
@@ -113,7 +94,7 @@ export function entriesRouter(db: Db): Router {
             res.locals.childId,
           ]);
     if (result.rowCount === 0) {
-      res.status(404).json({ error: "Not found" });
+      sendNotFound(res);
       return;
     }
     res.status(204).send();

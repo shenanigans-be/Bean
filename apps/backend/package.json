@@ -5,13 +5,14 @@
   "main": "dist/index.js",
   "type": "module",
   "scripts": {
-    "dev": "DATABASE_URL=${DATABASE_URL:-postgres://beansprout:beansprout@localhost:5432/beansprout} tsx watch src/index.ts",
+    "dev": "DATABASE_URL=${DATABASE_URL:-postgres://beansprout:beansprout@localhost:5432/beansprout} tsx watch --conditions=source src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit"
   },
   "license": "ISC",
   "dependencies": {
+    "@beansprout/shared": "*",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "pg": "^8.23.1"

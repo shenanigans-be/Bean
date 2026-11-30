@@ -26,8 +26,8 @@ made, and check it before proposing designs. The key points:
   self-host, green hosting (Leafcloud VPS), inclusive wording (accounts are
   *caregivers*), still minimal.
 - **Stack direction**: one Expo (React Native) codebase for iOS, Android and web,
-  replacing the Vite frontend; shared API schema package (runtime schemas, e.g. zod)
-  between backend and app; Postgres replacing SQLite; separate VPN-only admin console
+  replacing the Vite frontend; shared zod schemas in `@beansprout/shared` between
+  backend and app; Postgres replacing SQLite; separate VPN-only admin console
   on the same DB.
 - **Caregivers ↔ children**, many-to-many, every caregiver a full admin of the child.
   Safeguards (soft deletes, removed caregivers keep read-only access to data up to
@@ -54,7 +54,7 @@ no-accounts shared-settings model, is on its way out).
 ## Shape of the app
 
 - npm workspaces monorepo: root `package.json` + one root `package-lock.json`;
-  workspaces live in `apps/*` (and `packages/*` once shared packages exist).
+  workspaces live in `packages/*` (shared code) and `apps/*`.
   `apps/frontend/` — Vite + React 19 + TS. `apps/backend/` — Express 5 + Postgres
   via `pg` (plain parameterised SQL, no ORM). Schema changes go in
   `src/migrations.ts` as a new migration (applied on startup). Install with
@@ -64,6 +64,23 @@ no-accounts shared-settings model, is on its way out).
   dependency: edit the `package.json`, then `rm -rf node_modules apps/*/node_modules
   package-lock.json && npm install`, and diff the old vs new lockfile versions to
   make sure only the intended packages changed.
+- **One type per thing, database to frontend — never converted.** `Child`, `Entry`,
+  `Settings` and request bodies are zod schemas in `packages/shared/src`
+  (`@beansprout/shared`); TS types come from `z.infer`. Backend queries select with
+  `CHILD_COLUMNS` / `ENTRY_COLUMNS` (`apps/backend/src/db.ts`), which alias snake_case
+  columns so rows come back as exactly those types, and timestamps come back as ISO
+  strings (type parser in `createDb`). No `toX(row)` mapping functions; don't
+  reintroduce them. Request bodies are validated with the shared schemas
+  (`sendValidationError` on failure). Entry `data` is typed per category
+  (`ENTRY_DATA`); `Entry` is a discriminated union on `type`.
+- **Changing a stored type** = new migration + shared schema change + (if a column
+  is added) the column list. `apps/backend/src/schema.test.ts` compares the migrated
+  database with the shared schemas (fields, types, nullability, unmapped columns) and
+  fails if they drift. Backend-only columns go in its `internalColumns`.
+- Workspace packages resolve via a `"source"` export condition to their TS sources in
+  dev (`tsx --conditions=source`), tests (vitest `resolve.conditions`) and typecheck
+  (`customConditions`), and to `dist/` in production builds. So no build step is
+  needed during development; `npm run build` builds `packages/*` first.
 - Docker builds use the repo root as build context (see `docker-compose.yml`) so
   they can use the root lockfile; ignores are in the root `.dockerignore`.
 - **Everything server-side is shared by everyone using the app** — there's one global
@@ -103,13 +120,14 @@ no-accounts shared-settings model, is on its way out).
   Vite frontend, see above.)
 - **Keep everything unit tested.** The user wants all code covered by unit tests: new
   and changed code ships with tests, and existing code gets covered over time.
-  Vitest, one run for all workspaces from the root (`vitest.config.ts`, projects =
-  `apps/*`): `npm test`, `npm run test:watch`, `npm run test:coverage`. Tests sit
+  Vitest, one run for all workspaces from the root (`vitest.config.ts`, one project
+  per workspace): `npm test`, `npm run test:watch`, `npm run test:coverage`. Tests sit
   next to the code as `*.test.ts`. The future Expo app uses Jest (jest-expo) for
   its components only — keep logic in shared packages so it's tested with Vitest.
 - Every backend route has supertest tests (`src/routes/*.test.ts`) against a real
   Postgres: `createTestDb()` (`src/testing/db.ts`) gives each test its own freshly
-  migrated schema. Tests need `docker compose up -d postgres`. New or changed routes get tests the same way:
+  migrated schema. Tests need `docker compose up -d postgres`. New or changed routes
+  get tests the same way:
   happy path, every validation branch, 404s, and that failed requests change nothing.
 - Backend has two tsconfigs: `tsconfig.json` typechecks everything incl. tests
   (`npm run typecheck`), `tsconfig.build.json` emits `dist/` without test files.

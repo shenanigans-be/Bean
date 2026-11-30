@@ -35,6 +35,30 @@ the `postgres-data` volume so it survives redeploys. Its port is published on
 `127.0.0.1` only (for local development and tests), never beyond the machine; set
 `POSTGRES_PORT` to move it and `POSTGRES_PASSWORD` to change the default password.
 
+## Shared types
+
+`packages/shared` (`@beansprout/shared`) holds zod schemas for everything that crosses
+the API: `Child`, `Entry`, `Settings` and the request bodies (`ChildInput`, `NewEntry`,
+`entryUpdate(type)`). TypeScript types are inferred from them, so there's one
+definition of each thing. `Entry` is a discriminated union on `type`, and each
+category's `data` has its own exact shape (`ENTRY_DATA`).
+
+A child or an entry has the same type all the way from the database to the frontend
+and is never converted. Backend queries select through `CHILD_COLUMNS` /
+`ENTRY_COLUMNS` (`apps/backend/src/db.ts`), which alias the snake_case columns to the
+camelCase field names, and the connection pool returns timestamps as ISO strings, so
+a query result already *is* a `Child` or `Entry`. Incoming request bodies are parsed
+with the shared schemas; invalid ones get a 400 with a list of issues.
+
+`apps/backend/src/schema.test.ts` keeps the database and the types honest: it runs the
+migrations and checks every mapped table against its schema (field names, Postgres
+type vs zod type, nullability) and fails on any table column that's neither exposed
+nor listed as internal.
+
+Workspace packages are resolved through a `"source"` export condition: during
+development, tests and typechecking that points at their TypeScript sources, so
+nothing needs building first; production builds use the compiled `dist/`.
+
 ## Data model
 
 Postgres tables (see `src/migrations.ts`):
@@ -108,7 +132,7 @@ isn't surfaced in the UI anywhere yet.
 ## Testing
 
 Unit tests use [Vitest](https://vitest.dev), configured once at the repo root
-(`vitest.config.ts`) with each workspace in `apps/*` as its own test project, so one
+(`vitest.config.ts`) with each workspace as its own test project, so one
 `npm test` runs everything. Tests live next to the code they cover as `*.test.ts`.
 `npm run test:coverage` adds a V8 coverage report.
 

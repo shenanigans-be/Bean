@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
+COPY packages/shared/package.json packages/shared/
 # Include the root so vitest is installed: `tsc -b` typechecks the test files too.
 RUN npm ci -w frontend --include-workspace-root
 COPY apps/frontend apps/frontend
