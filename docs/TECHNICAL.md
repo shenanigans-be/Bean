@@ -100,6 +100,13 @@ Unit tests use [Vitest](https://vitest.dev), configured once at the repo root
 `npm test` runs everything. Tests live next to the code they cover as `*.test.ts`.
 `npm run test:coverage` adds a V8 coverage report.
 
+Backend routes are tested end to end over HTTP with
+[supertest](https://github.com/ladjs/supertest). To make that possible the backend is
+split into `openDb(filename)` (`src/db.ts`, opens SQLite and creates the schema),
+`createApp(db)` (`src/app.ts`, builds the Express app without listening) and
+`src/index.ts` (opens the real database file and listens). Tests call
+`createApp(openDb(":memory:"))` per test, so each one gets a fresh, empty database.
+
 The backend's `tsconfig.json` includes the test files so `npm run typecheck` checks
 them; `tsconfig.build.json` excludes them so they don't end up in `dist/`.
 

@@ -1,19 +1,14 @@
-import express from "express";
-import cors from "cors";
-import "./db.js";
-import { entriesRouter } from "./routes/entries.js";
-import { settingsRouter } from "./routes/settings.js";
+import path from "node:path";
+import fs from "node:fs";
+import { openDb } from "./db.js";
+import { createApp } from "./app.js";
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+const dataDir = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+fs.mkdirSync(dataDir, { recursive: true });
 
-app.use("/api/entries", entriesRouter);
-app.use("/api/settings", settingsRouter);
-
-app.get("/api/health", (_req, res) => res.json({ ok: true }));
+const db = openDb(path.join(dataDir, "bean.db"));
 
 const port = Number(process.env.PORT ?? 3001);
-app.listen(port, () => {
+createApp(db).listen(port, () => {
   console.log(`bean backend listening on :${port}`);
 });

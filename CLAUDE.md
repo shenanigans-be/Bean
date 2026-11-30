@@ -88,6 +88,9 @@ The sections below describe the app **as it is today**.
   `apps/*`): `npm test`, `npm run test:watch`, `npm run test:coverage`. Tests sit
   next to the code as `*.test.ts`. The future Expo app uses Jest (jest-expo) for
   its components only — keep logic in shared packages so it's tested with Vitest.
+- Every backend route has supertest tests (`src/routes/*.test.ts`) against
+  `createApp(openDb(":memory:"))`. New or changed routes get tests the same way:
+  happy path, every validation branch, 404s, and that failed requests change nothing.
 - Backend has two tsconfigs: `tsconfig.json` typechecks everything incl. tests
   (`npm run typecheck`), `tsconfig.build.json` emits `dist/` without test files.
 

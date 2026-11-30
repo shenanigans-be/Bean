@@ -238,6 +238,11 @@ raises the bar.
 - [ ] Jest (jest-expo) for the Expo app's components once the app exists; logic
       lives in shared packages and is tested with Vitest
 - [ ] Run tests, typecheck and lint in CI
+- [x] Backend routes covered by supertest tests against an in-memory database
+- [ ] Validation gaps found while testing routes (tests currently cover the intended
+      behavior only): `PUT /api/settings` without a JSON body returns 200 and wipes
+      the shared settings to `{}`; `PUT /api/settings` accepts a JSON array; entry
+      `data` accepts an array on POST and PUT
 - [ ] Everything unit tested, existing code included. Highest priority: auth and data
       access rules (a caregiver must never see a child they don't have access to)
 
