@@ -5,7 +5,10 @@ accounts) is in [ROADMAP.md](ROADMAP.md).
 
 ## Stack
 
-**Frontend** (`frontend/`) — React + TypeScript, built with Vite. Installable PWA via
+The repo is an npm workspaces monorepo: one root `package.json` and `package-lock.json`,
+with the apps in `apps/` (`apps/frontend`, `apps/backend`).
+
+**Frontend** (`apps/frontend/`) — React + TypeScript, built with Vite. Installable PWA via
 `vite-plugin-pwa`. Plain CSS (no framework) driven by CSS custom properties for
 theming — see `src/index.css`. Icons from
 [`@tabler/icons-react`](https://tabler.io/icons). Font is
@@ -13,11 +16,12 @@ theming — see `src/index.css`. Icons from
 `@fontsource-variable/nunito-sans` so the PWA works offline without a Google Fonts
 dependency.
 
-**Backend** (`backend/`) — Express + TypeScript, with SQLite (via `better-sqlite3`)
+**Backend** (`apps/backend/`) — Express + TypeScript, with SQLite (via `better-sqlite3`)
 for storage. No ORM; queries are plain SQL in `src/routes/`. Entries and settings are
 each a single table — see [Data model](#data-model) below.
 
-**Deployment** — Docker Compose with two services. `frontend` is a multi-stage build
+**Deployment** — Docker Compose with two services, both built with the repo root as
+build context so they can install from the root lockfile. `frontend` is a multi-stage build
 that compiles the Vite app and serves it from a Caddy container, which also reverse
 proxies `/api/*` to the `backend` container over the internal compose network — so
 only `frontend` needs a public domain. `backend` persists its SQLite file to a named
@@ -49,8 +53,8 @@ across time zones, entries around the trip can look out of order. Keep it this w
 when the backend moves to Postgres.
 
 Adding a new category means: add it to `ENTRY_TYPES` in both
-`backend/src/types.ts` and `frontend/src/types.ts`, add its data interface and default
-color tokens, add an icon entry in `frontend/src/entryMeta.ts`, and add its field
+`apps/backend/src/types.ts` and `apps/frontend/src/types.ts`, add its data interface and default
+color tokens, add an icon entry in `apps/frontend/src/entryMeta.ts`, and add its field
 inputs to `EntryForm.tsx` and `SettingsPanel.tsx`.
 
 ## Category colors

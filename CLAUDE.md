@@ -41,8 +41,13 @@ The sections below describe the app **as it is today**.
 
 ## Shape of the app
 
-- `frontend/` — Vite + React 19 + TS. `backend/` — Express 5 + better-sqlite3, one
-  SQLite file (`backend/data/bean.db`).
+- npm workspaces monorepo: root `package.json` + one root `package-lock.json`;
+  workspaces live in `apps/*` (and `packages/*` once shared packages exist).
+  `apps/frontend/` — Vite + React 19 + TS. `apps/backend/` — Express 5 +
+  better-sqlite3, one SQLite file (`apps/backend/data/bean.db`). Install with
+  `npm install` at the root only; per-app lockfiles are gone.
+- Docker builds use the repo root as build context (see `docker-compose.yml`) so
+  they can use the root lockfile; ignores are in the root `.dockerignore`.
 - **Everything server-side is shared by everyone using the app** — there's one global
   settings row, no per-user accounts. `enabledCategories` and `defaults` in Settings
   affect every device. Only `localStorage` is per-device: `bean.whoami`, `bean.theme`,
@@ -56,8 +61,8 @@ The sections below describe the app **as it is today**.
   with one rule. Adding a category = add to `ENTRY_TYPES`, `ENTRY_META`, the CSS block,
   and the per-type branch in `EntryForm.tsx` / `SettingsPanel.tsx`.
 - `occurredAt` is stored and transmitted as the literal string `"dd/mm/yyyy - HH:MM"`,
-  not ISO — see `OCCURRED_AT_RE` in both `frontend/src/utils/datetime.ts` and
-  `backend/src/types.ts` (duplicated, not shared). Sorting uses a derived
+  not ISO — see `OCCURRED_AT_RE` in both `apps/frontend/src/utils/datetime.ts` and
+  `apps/backend/src/types.ts` (duplicated, not shared). Sorting uses a derived
   `"yyyy-mm-dd HH:MM"` key, not `Date` parsing.
 - **iOS input gotcha, do not reintroduce**: the date/time field must never get
   `inputMode="numeric"` — it kills the ability to type `/` and `:` on iOS. It's a plain
@@ -66,12 +71,13 @@ The sections below describe the app **as it is today**.
 
 ## Dev workflow
 
-- `.claude/launch.json` only starts the frontend (`npm run dev --host`, port 5173,
-  proxies `/api` → `:3001`). The backend is not auto-started — run
-  `cd backend && npm install && npm run dev` yourself first, or the proxy 404s.
+- `.claude/launch.json` only starts the frontend (`npm run dev -w frontend -- --host`,
+  port 5173, proxies `/api` → `:3001`). The backend is not auto-started — run
+  `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
+  404s.
 - Before calling a UI change done: exercise it in the Browser pane preview (not just
-  code-read), check both light and dark mode, run `cd frontend && npx tsc -b` and
-  `npm run lint` clean. This user actually looks at screenshots/behavior, not just diffs.
+  code-read), check both light and dark mode, run `cd apps/frontend && npx tsc -b`
+  and `npm run lint` (root) clean. This user actually looks at screenshots/behavior, not just diffs.
 - **Keep everything unit tested.** The user wants all code covered by unit tests going
   forward. No test suite exists yet (frontend or backend) — setting one up is a
   roadmap item. Until then verification is manual/browser-based plus typecheck +
@@ -99,8 +105,8 @@ The sections below describe the app **as it is today**.
 - Brand green: `#6EA14D`. App icon artwork is Noun Project "beans" by Trend Icons
   (CC BY 3.0) — attribution lives in `README.md` under Credits; don't drop it if the
   icon changes again.
-- `frontend/public/icon.svg` = white circle background + bean (app/PWA icon, used for
-  `icon-192.png`, `icon-512.png`). `frontend/public/favicon.svg` = bean only, no
+- `apps/frontend/public/icon.svg` = white circle background + bean (app/PWA icon, used for
+  `icon-192.png`, `icon-512.png`). `apps/frontend/public/favicon.svg` = bean only, no
   background, tightly cropped (browser tab favicon, `favicon-64.png` fallback).
   Regenerate PNGs with ImageMagick: `magick -background none icon.svg -depth 8 -resize
   <N>x<N> icon-<N>.png` (no `rsvg-convert` installed, but `magick`'s built-in MSVG

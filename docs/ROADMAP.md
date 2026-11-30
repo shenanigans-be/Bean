@@ -135,9 +135,11 @@ multi-tenant: caregivers ↔ children, many-to-many.
 
 ## 4. Apps: one Expo codebase (iOS, Android, web)
 
-- [ ] Monorepo with workspaces: `backend`, `app` (Expo), shared package(s)
+- [x] Monorepo with npm workspaces: `apps/backend`, `apps/frontend` (until the Expo
+      app replaces it), root lockfile, Docker builds from the repo root
+- [ ] Add `apps/app` (Expo) and `packages/*` workspaces as they're created
 - [ ] Port the current Vite UI to Expo (screens, category registry, theming incl.
-      dark mode, the date/time text input), then remove `frontend/`
+      dark mode, the date/time text input), then remove `apps/frontend/`
 - [ ] Web build served by the backend or a static host, replacing the current Caddy
       setup; keep self-hosting simple (one `docker compose up`)
 - [ ] Translations: every UI string in per-language JSON files (start with `en`),
@@ -242,7 +244,7 @@ Docs and markdown are done. Most of the code gets rewritten anyway (Expo app,
 Postgres), so rename as part of that work rather than as a separate pass.
 
 - [ ] Page title, PWA manifest name, app display names, onboarding/UI copy
-- [ ] Package names (`backend/package.json`, the new app and shared packages)
+- [ ] Package names (`apps/backend/package.json`, the new app and shared packages)
 - [ ] `localStorage` keys `bean.*` (migrate existing values, or drop them if the
       Expo app replaces this storage anyway)
 - [ ] DB file `bean.db` and Docker volume `bean-data`: renaming the volume loses data

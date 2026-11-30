@@ -63,14 +63,20 @@ Serves the whole thing on `http://localhost:3000` (change the port in
 
 ### Running it for development
 
-Two servers, in separate terminals:
+Install once from the repo root:
 
 ```bash
-cd backend && npm install && npm run dev
+npm install
+```
+
+Then two servers, in separate terminals:
+
+```bash
+npm run dev:backend
 ```
 
 ```bash
-cd frontend && npm install && npm run dev
+npm run dev:frontend
 ```
 
 The frontend runs on `http://localhost:5173` and proxies API calls to the backend on
