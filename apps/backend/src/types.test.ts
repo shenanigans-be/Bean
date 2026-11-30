@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isValidOccurredAt, toEntry, toSortKey, type EntryRow } from "./types.js";
+import {
+  isValidOccurredAt,
+  parseChildName,
+  toChild,
+  toEntry,
+  toSortKey,
+  type EntryRow,
+} from "./types.js";
 
 describe("isValidOccurredAt", () => {
   it("accepts a well-formed real date and time", () => {
@@ -66,6 +73,7 @@ describe("toEntry", () => {
   it("maps a DB row to the API shape and parses the data JSON", () => {
     const row: EntryRow = {
       id: 7,
+      child_id: 3,
       type: "bottle",
       occurred_at: "05/01/2026 - 09:30",
       occurred_at_sort: "2026-01-05 09:30",
@@ -76,11 +84,41 @@ describe("toEntry", () => {
 
     expect(toEntry(row)).toEqual({
       id: 7,
+      childId: 3,
       type: "bottle",
       occurredAt: "05/01/2026 - 09:30",
       createdBy: "Sam",
       createdAt: "2026-01-05T09:31:00.000Z",
       data: { amountMl: 120 },
     });
+  });
+});
+
+describe("parseChildName", () => {
+  it("returns the trimmed name", () => {
+    expect(parseChildName("  Robin ")).toBe("Robin");
+  });
+
+  it("accepts up to 100 characters", () => {
+    expect(parseChildName("a".repeat(100))).toBe("a".repeat(100));
+  });
+
+  it.each([
+    ["undefined", undefined],
+    ["null", null],
+    ["a number", 42],
+    ["empty", ""],
+    ["whitespace only", "  "],
+    ["over 100 characters", "a".repeat(101)],
+  ])("returns null for %s", (_label, value) => {
+    expect(parseChildName(value)).toBeNull();
+  });
+});
+
+describe("toChild", () => {
+  it("maps a DB row to the API shape", () => {
+    expect(
+      toChild({ id: 3, name: "Robin", created_at: "2026-01-05T09:00:00.000Z" })
+    ).toEqual({ id: 3, name: "Robin", createdAt: "2026-01-05T09:00:00.000Z" });
   });
 });

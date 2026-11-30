@@ -41,7 +41,15 @@ made, and check it before proposing designs. The key points:
 - **English first, more languages coming**: no hardcoded UI strings in new code;
   labels go in per-language JSON files.
 
-The sections below describe the app **as it is today**.
+- **The current Vite frontend (`apps/frontend/`) may break.** It's being replaced by
+  the Expo app, so don't spend time keeping it working or verifying it in the browser
+  when the backend changes. It's only a reference for porting screens/behavior.
+- **Children**: entries belong to a child. API is `/api/children` (list, create, get,
+  rename) and `/api/children/:childId/entries` (entry CRUD, scoped to that child).
+  Settings are still global for now.
+
+The sections below describe the app **as it is today** (some of it, like the
+no-accounts shared-settings model, is on its way out).
 
 ## Shape of the app
 
@@ -79,9 +87,11 @@ The sections below describe the app **as it is today**.
   port 5173, proxies `/api` → `:3001`). The backend is not auto-started — run
   `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
   404s.
-- Before calling a UI change done: exercise it in the Browser pane preview (not just
-  code-read), check both light and dark mode, run `npm run typecheck`,
-  `npm run lint` and `npm test` (all from the root) clean. This user actually looks at screenshots/behavior, not just diffs.
+- Before calling a change done: run `npm run typecheck`, `npm run lint` and
+  `npm test` (all from the root) clean. For UI changes in the *new* app, also
+  exercise them in the Browser pane preview in light and dark mode — this user
+  actually looks at screenshots/behavior, not just diffs. (Not needed for the old
+  Vite frontend, see above.)
 - **Keep everything unit tested.** The user wants all code covered by unit tests: new
   and changed code ships with tests, and existing code gets covered over time.
   Vitest, one run for all workspaces from the root (`vitest.config.ts`, projects =

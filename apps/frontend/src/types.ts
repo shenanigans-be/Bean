@@ -68,8 +68,15 @@ export type EntryData =
   | MedsData
   | MiscData;
 
+export interface Child {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
 export interface Entry {
   id: number;
+  childId: number;
   type: EntryType;
   occurredAt: string;
   createdBy: string | null;

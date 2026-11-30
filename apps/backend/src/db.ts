@@ -9,10 +9,18 @@ export type Db = Database.Database;
 export function openDb(filename: string): Db {
   const db = new Database(filename);
   db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS children (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS entries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      child_id INTEGER NOT NULL REFERENCES children(id),
       type TEXT NOT NULL,
       occurred_at TEXT NOT NULL,
       occurred_at_sort TEXT NOT NULL,
@@ -21,7 +29,7 @@ export function openDb(filename: string): Db {
       data TEXT NOT NULL
     );
 
-    CREATE INDEX IF NOT EXISTS idx_entries_occurred_at_sort ON entries(occurred_at_sort);
+    CREATE INDEX IF NOT EXISTS idx_entries_child_sort ON entries(child_id, occurred_at_sort);
 
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),

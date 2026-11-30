@@ -102,8 +102,11 @@ Not building this now. Research notes kept for when pricing comes back up.
 The current app is "one baby, two people, one global settings row". This becomes
 multi-tenant: caregivers ↔ children, many-to-many.
 
-- [ ] Data model: caregivers, children, caregiver ↔ child access; entries belong to a
-      child and record which caregiver logged them
+- [x] Children: `children` table, entries belong to a child, API under
+      `/api/children/:childId/entries`
+- [ ] Caregivers and caregiver ↔ child access; entries record which caregiver
+      logged them (today `createdBy` is a free-text name)
+- [ ] Deleting a child (via the notice-period flow in §7)
 - [ ] Multiple children per caregiver, child switcher in the UI
 - [ ] Invite another caregiver by email. Access is per child; the invite screen shows
       all of the inviter's children as checkboxes, all checked by default
@@ -142,7 +145,8 @@ multi-tenant: caregivers ↔ children, many-to-many.
       app replaces it), root lockfile, Docker builds from the repo root
 - [ ] Add `apps/app` (Expo) and `packages/*` workspaces as they're created
 - [ ] Port the current Vite UI to Expo (screens, category registry, theming incl.
-      dark mode, the date/time text input), then remove `apps/frontend/`
+      dark mode, the date/time text input), then remove `apps/frontend/`. Until
+      then the Vite UI may break: it's not kept working as the backend changes.
 - [ ] Web build served by the backend or a static host, replacing the current Caddy
       setup; keep self-hosting simple (one `docker compose up`)
 - [ ] Translations: every UI string in per-language JSON files (start with `en`),
@@ -259,3 +263,23 @@ Postgres), so rename as part of that work rather than as a separate pass.
       publishing, so get them right the first time)
 - [ ] Maybe: an icon that's a sprout rather than beans (keep the Credits section
       in README accurate if it changes)
+
+## 11. New onboarding flow
+
+Running list of what the new (much more substantial) onboarding needs. Today's
+onboarding only asks for a name and which categories to track.
+
+- [ ] Sign up / sign in as a caregiver (magic link, §1)
+- [ ] Caregiver's own name
+- [ ] Create a child (just a name, see §12), or accept an invite to an existing child
+- [ ] Choose which categories to track
+- [ ] Optionally invite other caregivers (per child, all children pre-checked, §3)
+
+## 12. UI notes (for the Expo app)
+
+Running list of UI ideas to pick up when building the Expo app. Not for the current
+Vite UI.
+
+- [ ] Header shows the current child's name where it now says "Bean", with a small
+      arrow next to it to switch child or add a new one
+- [ ] One name per child (no separate full name / nickname)

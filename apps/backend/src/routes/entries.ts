@@ -8,13 +8,20 @@ import {
   type EntryRow,
 } from "../types.js";
 
+/**
+ * Entries of one child. Mounted at /api/children/:childId/entries by the children
+ * router, which 404s unknown children and sets `res.locals.childId`. Every route here
+ * only ever touches that child's entries.
+ */
 export function entriesRouter(db: Db): Router {
   const router = Router();
 
   router.get("/", (_req, res) => {
     const rows = db
-      .prepare("SELECT * FROM entries ORDER BY occurred_at_sort DESC, id DESC")
-      .all() as EntryRow[];
+      .prepare(
+        "SELECT * FROM entries WHERE child_id = ? ORDER BY occurred_at_sort DESC, id DESC"
+      )
+      .all(res.locals.childId) as EntryRow[];
     res.json(rows.map(toEntry));
   });
 
@@ -39,9 +46,10 @@ export function entriesRouter(db: Db): Router {
     const createdAt = new Date().toISOString();
     const result = db
       .prepare(
-        "INSERT INTO entries (type, occurred_at, occurred_at_sort, created_by, created_at, data) VALUES (?, ?, ?, ?, ?, ?)"
+        "INSERT INTO entries (child_id, type, occurred_at, occurred_at_sort, created_by, created_at, data) VALUES (?, ?, ?, ?, ?, ?, ?)"
       )
       .run(
+        res.locals.childId,
         type,
         occurredAt,
         toSortKey(occurredAt),
@@ -58,9 +66,9 @@ export function entriesRouter(db: Db): Router {
 
   router.put("/:id", (req, res) => {
     const id = Number(req.params.id);
-    const existing = db.prepare("SELECT * FROM entries WHERE id = ?").get(id) as
-      | EntryRow
-      | undefined;
+    const existing = db
+      .prepare("SELECT * FROM entries WHERE id = ? AND child_id = ?")
+      .get(id, res.locals.childId) as EntryRow | undefined;
     if (!existing) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -95,7 +103,9 @@ export function entriesRouter(db: Db): Router {
 
   router.delete("/:id", (req, res) => {
     const id = Number(req.params.id);
-    const result = db.prepare("DELETE FROM entries WHERE id = ?").run(id);
+    const result = db
+      .prepare("DELETE FROM entries WHERE id = ? AND child_id = ?")
+      .run(id, res.locals.childId);
     if (result.changes === 0) {
       res.status(404).json({ error: "Not found" });
       return;

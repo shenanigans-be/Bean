@@ -10,8 +10,35 @@ export const ENTRY_TYPES = [
 ] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 
+export interface ChildRow {
+  id: number;
+  name: string;
+  created_at: string;
+}
+
+export interface Child {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export function toChild(row: ChildRow): Child {
+  return { id: row.id, name: row.name, createdAt: row.created_at };
+}
+
+export const CHILD_NAME_MAX_LENGTH = 100;
+
+/** Returns the trimmed name if it's a usable child name, otherwise null. */
+export function parseChildName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  if (name.length === 0 || name.length > CHILD_NAME_MAX_LENGTH) return null;
+  return name;
+}
+
 export interface EntryRow {
   id: number;
+  child_id: number;
   type: EntryType;
   occurred_at: string;
   occurred_at_sort: string;
@@ -22,6 +49,7 @@ export interface EntryRow {
 
 export interface Entry {
   id: number;
+  childId: number;
   type: EntryType;
   occurredAt: string;
   createdBy: string | null;
@@ -32,6 +60,7 @@ export interface Entry {
 export function toEntry(row: EntryRow): Entry {
   return {
     id: row.id,
+    childId: row.child_id,
     type: row.type,
     occurredAt: row.occurred_at,
     createdBy: row.created_by,
