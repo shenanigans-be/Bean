@@ -233,8 +233,10 @@ raises the bar.
 - [ ] Automated backups + tested restore
 - [ ] Error tracking and uptime monitoring (self-hosted or EU, in line with §7)
 - [ ] Product analytics: none, or self-hosted and privacy-friendly
-- [ ] Unit test setup across the monorepo (one runner for backend, shared packages
-      and app), run in CI
+- [x] Unit test setup: Vitest across all workspaces, run from the root
+- [ ] Jest (jest-expo) for the Expo app's components once the app exists; logic
+      lives in shared packages and is tested with Vitest
+- [ ] Run tests, typecheck and lint in CI
 - [ ] Everything unit tested, existing code included. Highest priority: auth and data
       access rules (a caregiver must never see a child they don't have access to)
 

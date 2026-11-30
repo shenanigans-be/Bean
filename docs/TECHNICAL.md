@@ -92,3 +92,16 @@ Two different persistence scopes are in play:
 
 The "who am I" value gets stamped onto each entry as a hidden `createdBy` field but
 isn't surfaced in the UI anywhere yet.
+
+## Testing
+
+Unit tests use [Vitest](https://vitest.dev), configured once at the repo root
+(`vitest.config.ts`) with each workspace in `apps/*` as its own test project, so one
+`npm test` runs everything. Tests live next to the code they cover as `*.test.ts`.
+`npm run test:coverage` adds a V8 coverage report.
+
+The backend's `tsconfig.json` includes the test files so `npm run typecheck` checks
+them; `tsconfig.build.json` excludes them so they don't end up in `dist/`.
+
+When the Expo app arrives, its components get tested with Jest (`jest-expo`), Expo's
+supported runner. Logic should live in shared packages so it stays covered by Vitest.

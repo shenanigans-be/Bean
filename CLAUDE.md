@@ -76,12 +76,16 @@ The sections below describe the app **as it is today**.
   `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
   404s.
 - Before calling a UI change done: exercise it in the Browser pane preview (not just
-  code-read), check both light and dark mode, run `cd apps/frontend && npx tsc -b`
-  and `npm run lint` (root) clean. This user actually looks at screenshots/behavior, not just diffs.
-- **Keep everything unit tested.** The user wants all code covered by unit tests going
-  forward. No test suite exists yet (frontend or backend) — setting one up is a
-  roadmap item. Until then verification is manual/browser-based plus typecheck +
-  lint; once it exists, new and changed code ships with tests.
+  code-read), check both light and dark mode, run `npm run typecheck`,
+  `npm run lint` and `npm test` (all from the root) clean. This user actually looks at screenshots/behavior, not just diffs.
+- **Keep everything unit tested.** The user wants all code covered by unit tests: new
+  and changed code ships with tests, and existing code gets covered over time.
+  Vitest, one run for all workspaces from the root (`vitest.config.ts`, projects =
+  `apps/*`): `npm test`, `npm run test:watch`, `npm run test:coverage`. Tests sit
+  next to the code as `*.test.ts`. The future Expo app uses Jest (jest-expo) for
+  its components only — keep logic in shared packages so it's tested with Vitest.
+- Backend has two tsconfigs: `tsconfig.json` typechecks everything incl. tests
+  (`npm run typecheck`), `tsconfig.build.json` emits `dist/` without test files.
 
 ## Working style this user has confirmed (not just my defaults)
 

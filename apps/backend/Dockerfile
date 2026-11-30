@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
 RUN npm ci -w backend
-COPY apps/backend/tsconfig.json apps/backend/
+COPY apps/backend/tsconfig.json apps/backend/tsconfig.build.json apps/backend/
 COPY apps/backend/src apps/backend/src
 RUN npm run build -w backend
 RUN npm prune --omit=dev -w backend && mkdir -p node_modules apps/backend/node_modules
