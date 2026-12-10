@@ -2,17 +2,21 @@ import { Router } from "express";
 import { Settings } from "@beansprout/shared";
 import type { Infrastructure } from "../infra/types.js";
 import { sendValidationError } from "../http.js";
+import { handleGetSettings, handleUpdateSettings } from "../commands/settings.js";
+import { isNotFound } from "../errors/domain.js";
 
 export function settingsRouter(infra: Infrastructure): Router {
   const router = Router();
 
   router.get("/", async (_req, res) => {
-    const settings = await infra.settings.get();
-    if (!settings) {
+    const result = await handleGetSettings(infra);
+    
+    if (isNotFound(result.error)) {
       res.status(500).json({ error: "settings_not_found" });
       return;
     }
-    res.json(settings satisfies Settings);
+    
+    res.json(result.value satisfies Settings);
   });
 
   router.put("/", async (req, res) => {
@@ -21,8 +25,13 @@ export function settingsRouter(infra: Infrastructure): Router {
       sendValidationError(res, input.error);
       return;
     }
-    const settings = await infra.settings.update(input.data);
-    res.json(input.data satisfies Settings);
+    
+    const result = await handleUpdateSettings(
+      { settings: input.data },
+      infra
+    );
+    
+    res.json(result.value satisfies Settings);
   });
 
   return router;
