@@ -161,3 +161,42 @@ in `dist/`.
 
 When the Expo app arrives, its components get tested with Jest (`jest-expo`), Expo's
 supported runner. Logic should live in shared packages so it stays covered by Vitest.
+
+## Development workflow
+
+### Git branches
+
+**Default:** Work on feature branches in the main Git repository. Create a branch for
+each feature or refactor, merge via pull request when done.
+
+```bash
+git checkout -b feature/short-description
+# ... work, commit, test ...
+git push -u origin feature/short-description
+# Open PR on GitHub, merge when reviewed
+```
+
+### Delta worktrees
+
+Delta worktrees are isolated views of the repository for parallel work. They're useful
+when:
+
+- Running multiple independent experiments that might break the build
+- Testing breaking changes without disturbing the main checkout
+- Exploring unfamiliar code with a fresh context
+
+**Important:** Worktrees are temporary. Changes made in a worktree can be lost if the
+worktree is discarded. Always:
+
+1. **Push worktree changes to Git** before the conversation ends or the worktree is
+   replaced
+2. **Document active worktrees** in this file when they're created
+3. **Prefer feature branches** for work that spans multiple conversations
+
+#### Active worktrees
+
+| Worktree ID | Branch | Purpose | Created |
+|-------------|--------|---------|---------|
+| `8mmhqfwe7rcf` | `main` | Architecture refactoring (layered commands/infra) | 2026-11-30 |
+
+When a worktree's work is merged to `main` on GitHub, remove its entry from this table.
