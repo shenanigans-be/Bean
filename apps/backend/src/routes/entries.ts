@@ -2,6 +2,14 @@ import { Router } from "express";
 import { NewEntry, entryUpdate, type Entry } from "@beansprout/shared";
 import type { Infrastructure } from "../infra/types.js";
 import { parseId, sendNotFound, sendValidationError } from "../http.js";
+import {
+  handleListEntries,
+  handleCreateEntry,
+  handleGetEntry,
+  handleUpdateEntry,
+  handleDeleteEntry,
+} from "../commands/entries.js";
+import { isNotFound, isAccessDenied } from "../errors/domain.js";
 
 /**
  * Entries of one child. Mounted at /api/children/:childId/entries by the children
@@ -12,8 +20,17 @@ export function entriesRouter(infra: Infrastructure): Router {
   const router = Router();
 
   router.get("/", async (_req, res) => {
-    const entries = await infra.entries.getAllByChildId(res.locals.childId);
-    res.json(entries satisfies Entry[]);
+    const result = await handleListEntries(
+      { childId: res.locals.childId },
+      infra
+    );
+    
+    if (isAccessDenied(result.error)) {
+      res.status(403).json({ error: "access_denied" });
+      return;
+    }
+    
+    res.json(result.value);
   });
 
   router.post("/", async (req, res) => {
@@ -24,15 +41,27 @@ export function entriesRouter(infra: Infrastructure): Router {
     }
 
     const { type, occurredAt, createdBy, data } = input.data;
-    const entry = await infra.entries.create({
-      type,
-      childId: res.locals.childId,
-      occurredAt,
-      createdBy,
-      createdAt: new Date().toISOString(),
-      data,
-    });
-    res.status(201).json(entry satisfies Entry);
+    const result = await handleCreateEntry(
+      {
+        childId: res.locals.childId,
+        entry: {
+          type,
+          childId: res.locals.childId,
+          occurredAt,
+          createdBy,
+          createdAt: new Date().toISOString(),
+          data,
+        },
+      },
+      infra
+    );
+    
+    if (isAccessDenied(result.error)) {
+      res.status(403).json({ error: "access_denied" });
+      return;
+    }
+    
+    res.status(201).json(result.value);
   });
 
   router.put("/:id", async (req, res) => {
@@ -42,26 +71,41 @@ export function entriesRouter(infra: Infrastructure): Router {
       return;
     }
 
+    // Fetch the entry to get its type for validation
     const existing = await infra.entries.getById(id);
     if (!existing || existing.childId !== res.locals.childId) {
       sendNotFound(res);
       return;
     }
 
-    // The type can't change, so data is checked against the existing entry's type.
-    const input = entryUpdate(existing.type).safeParse(req.body);
-    if (!input.success) {
-      sendValidationError(res, input.error);
+    // Validate the update against the entry's existing type
+    const updateSchema = entryUpdate(existing.type);
+    const parseResult = updateSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      sendValidationError(res, parseResult.error);
       return;
     }
 
-    const { occurredAt, createdBy, data } = input.data;
-    const entry = await infra.entries.update(id, {
-      occurredAt,
-      createdBy,
-      data,
-    });
-    res.json(entry satisfies Entry);
+    const { occurredAt, createdBy, data } = parseResult.data;
+    const result = await handleUpdateEntry(
+      {
+        id,
+        childId: res.locals.childId,
+        updates: { occurredAt, createdBy, data },
+      },
+      infra
+    );
+    
+    if (isNotFound(result.error)) {
+      sendNotFound(res);
+      return;
+    }
+    if (isAccessDenied(result.error)) {
+      res.status(403).json({ error: "access_denied" });
+      return;
+    }
+    
+    res.json(result.value);
   });
 
   router.delete("/:id", async (req, res) => {
@@ -71,13 +115,20 @@ export function entriesRouter(infra: Infrastructure): Router {
       return;
     }
 
-    const existing = await infra.entries.getById(id);
-    if (!existing || existing.childId !== res.locals.childId) {
+    const result = await handleDeleteEntry(
+      { id, childId: res.locals.childId },
+      infra
+    );
+    
+    if (isNotFound(result.error)) {
       sendNotFound(res);
       return;
     }
-
-    await infra.entries.delete(id);
+    if (isAccessDenied(result.error)) {
+      res.status(403).json({ error: "access_denied" });
+      return;
+    }
+    
     res.status(204).send();
   });
 

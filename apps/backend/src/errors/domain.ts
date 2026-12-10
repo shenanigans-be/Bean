@@ -27,7 +27,9 @@ export function isDomainError<T extends DomainError>(
  * Type guards for common domain errors
  */
 export function isNotFound(error: unknown): error is DomainError {
-  return isDomainError(error, 'not_found') || isDomainError(error, 'child_not_found');
+  return isDomainError(error, 'not_found') || 
+         isDomainError(error, 'child_not_found') || 
+         isDomainError(error, 'entry_not_found');
 }
 
 export function isAccessDenied(error: unknown): error is DomainError {
