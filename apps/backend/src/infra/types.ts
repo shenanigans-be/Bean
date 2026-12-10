@@ -26,6 +26,7 @@ export interface ChildRepository {
 
 export interface EntryRepository {
   getAll(): Promise<Entry[]>;
+  getAllByChildId(childId: number): Promise<Entry[]>;
   getById(id: number): Promise<Entry | null>;
   create(entry: Omit<Entry, 'id'>): Promise<Entry>;
   update(id: number, entry: Partial<Omit<Entry, 'id' | 'type' | 'childId'>>): Promise<Entry>;

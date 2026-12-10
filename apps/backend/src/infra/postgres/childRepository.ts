@@ -7,7 +7,7 @@ export class PostgresChildRepository implements ChildRepository {
 
   async getAll(): Promise<Child[]> {
     const { rows } = await this.db.query<Child>(
-      `SELECT id, name, created_at AS "createdAt" FROM children ORDER BY created_at DESC`
+      `SELECT id, name, created_at AS "createdAt" FROM children ORDER BY id`
     );
     return rows;
   }

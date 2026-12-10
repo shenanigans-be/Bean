@@ -13,6 +13,14 @@ export class PostgresEntryRepository implements EntryRepository {
     return rows;
   }
 
+  async getAllByChildId(childId: number): Promise<Entry[]> {
+    const { rows } = await this.db.query<Entry>(
+      `SELECT ${ENTRY_COLUMNS} FROM entries WHERE child_id = $1 ORDER BY occurred_at_sort DESC, id DESC`,
+      [childId]
+    );
+    return rows;
+  }
+
   async getById(id: number): Promise<Entry | null> {
     const { rows } = await this.db.query<Entry>(
       `SELECT ${ENTRY_COLUMNS} FROM entries WHERE id = $1`,

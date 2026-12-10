@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import type { Db } from "./db.js";
+import { createInfrastructure } from "./infra/index.js";
 import { childrenRouter } from "./routes/children.js";
 import { settingsRouter } from "./routes/settings.js";
 
@@ -10,8 +11,9 @@ export function createApp(db: Db) {
   app.use(cors());
   app.use(express.json());
 
-  app.use("/api/children", childrenRouter(db));
-  app.use("/api/settings", settingsRouter(db));
+  const infra = createInfrastructure(db);
+  app.use("/api/children", childrenRouter(infra));
+  app.use("/api/settings", settingsRouter(infra));
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
 

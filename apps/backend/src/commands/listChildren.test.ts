@@ -10,10 +10,8 @@ class InMemoryChildRepository implements ChildRepository {
   private children: Child[] = [];
 
   async getAll(): Promise<Child[]> {
-    // Sort by creation date descending (newest first), matching PostgreSQL implementation
-    return [...this.children].sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    // Sort by id ascending, matching PostgreSQL implementation
+    return [...this.children].sort((a, b) => a.id - b.id);
   }
 
   async getById(id: number): Promise<Child | null> {
@@ -70,6 +68,7 @@ describe('handleListChildren', () => {
       children: childRepo,
       entries: {
         getAll: async () => [],
+        getAllByChildId: async () => [],
         getById: async () => null,
         create: async () => {
           throw new Error('Not implemented in test');
@@ -96,7 +95,7 @@ describe('handleListChildren', () => {
     expect(result).toEqual([]);
   });
 
-  it('returns all children sorted by creation date', async () => {
+  it('returns all children sorted by id', async () => {
     childRepo.seed([
       { id: 1, name: 'Alice', createdAt: '2024-01-01T00:00:00Z' },
       { id: 2, name: 'Bob', createdAt: '2024-01-02T00:00:00Z' },
@@ -106,7 +105,7 @@ describe('handleListChildren', () => {
     const result = await handleListChildren(infra);
 
     expect(result).toHaveLength(3);
-    expect(result.map(c => c.name)).toEqual(['Charlie', 'Bob', 'Alice']);
+    expect(result.map(c => c.name)).toEqual(['Alice', 'Bob', 'Charlie']);
   });
 
   it('returns a new array (not the internal reference)', async () => {
