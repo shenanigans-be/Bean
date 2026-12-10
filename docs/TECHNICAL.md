@@ -3,6 +3,12 @@
 This describes Beansprout as it is today. The planned stack (Expo, Postgres, caregiver
 accounts) is in [ROADMAP.md](ROADMAP.md).
 
+## Architecture
+
+For the hosted product with mobile apps, the backend follows a **layered architecture**
+with clear separation of concerns. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full
+design.
+
 ## Stack
 
 The repo is an npm workspaces monorepo: one root `package.json` and `package-lock.json`,
