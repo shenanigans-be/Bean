@@ -116,6 +116,21 @@ no-accounts shared-settings model, is on its way out).
 - **Work in the main checkout** (`/Users/sam/Sites/bean`), not Delta worktrees. Create
   branches and commit directly there — Delta worktrees are for viewing only, not for
   git operations.
+  - **At the start of a thread, run `pwd` and check.** It must be
+    `/Users/sam/Sites/bean`. If it's under `.delta/worktrees/` (or anywhere
+    else), this thread was born in an isolated Delta worktree: **stop and tell
+    the user**. Do not try to repair it by merging worktrees, pushing side
+    branches, or re-applying the same edits in both checkouts. The user
+    switches the thread to the local checkout (Project Settings in the status
+    bar, ⌘⌥O — only before the thread's first message) or restores the setting
+    below, then restarts the thread.
+  - **If threads keep arriving in isolated worktrees**, the checkout setting
+    was reset. It's a Delta client setting, not part of this repo, so it can be
+    lost on a new machine or client reinstall. Restore it: [New Thread
+    Checkout](delta://settings/general/general.new-thread-checkout) (Settings →
+    General → Project Checkouts) → for this project, select the **existing
+    local checkout** (this folder). Background and history:
+    [docs/TECHNICAL.md](docs/TECHNICAL.md#agent-checkouts), "Agent checkouts".
 - Before calling a change done: run `npm run typecheck`, `npm run lint` and
   `npm test` (all from the root) clean. For UI changes in the *new* app, also
   exercise them in the Browser pane preview in light and dark mode — this user

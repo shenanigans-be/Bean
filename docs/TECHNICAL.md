@@ -161,3 +161,31 @@ in `dist/`.
 
 When the Expo app arrives, its components get tested with Jest (`jest-expo`), Expo's
 supported runner. Logic should live in shared packages so it stays covered by Vitest.
+
+## Agent checkouts
+
+Agent threads (Delta, Claude Code) do all work in the main checkout
+(`/Users/sam/Sites/bean`), on feature branches — never in the isolated Delta
+worktrees under `.delta/worktrees/`. By default, Delta gives every new thread
+its own isolated worktree; for this project that default was changed to the
+**existing local checkout** in the Delta client setting *New Thread Checkout*
+(Settings → General → Project Checkouts →
+[New Thread Checkout](delta://settings/general/general.new-thread-checkout)),
+so new threads should always start in this folder.
+
+**Why the rule exists.** Two checkouts doing the same work is the failure
+mode: an agent that finishes in its private worktree reports "done" while the
+main checkout — where the user looks and what `origin/main` tracks — never saw
+the change; and worktree-to-worktree merges copy *file state*, not git history,
+so a merge can "complete cleanly" while landing the state of however old a
+fork the worktree was born on. Repairs layered on top (side branches, double
+commits, re-applied edits) only deepen the divergence.
+
+**The setting is not in the repo.** It lives in the Delta client, so it can
+silently reset (new machine, client reinstall). `CLAUDE.md` therefore requires
+every thread to `pwd` at start and **stop and report** if it finds itself in a
+worktree, rather than improvising a merge. If that happens: restore the
+setting above, switch the thread to the local checkout before its first
+message (Project Settings in the status bar, ⌘⌥O), and start again. Work
+already done in a stray worktree is recoverable from that thread's worktree
+and commits.
