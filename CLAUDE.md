@@ -113,6 +113,9 @@ no-accounts shared-settings model, is on its way out).
   port 5173, proxies `/api` → `:3001`). The backend is not auto-started — run
   `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
   404s.
+- **Work in the main checkout** (`/Users/sam/Sites/bean`), not Delta worktrees. Create
+  branches and commit directly there — Delta worktrees are for viewing only, not for
+  git operations.
 - Before calling a change done: run `npm run typecheck`, `npm run lint` and
   `npm test` (all from the root) clean. For UI changes in the *new* app, also
   exercise them in the Browser pane preview in light and dark mode — this user
