@@ -109,7 +109,7 @@ no-accounts shared-settings model, is on its way out).
 - Postgres for dev and tests runs in Docker: `docker compose up -d postgres` (from the
   repo root, published on `127.0.0.1:5432`). `npm run dev:backend` defaults
   `DATABASE_URL` to it.
-- `.claude/launch.json` only starts the frontend (`npm run dev -w frontend -- --host`,
+- `.agents/launch.json` only starts the frontend (`npm run dev -w frontend -- --host`,
   port 5173, proxies `/api` → `:3001`). The backend is not auto-started — run
   `npm install && npm run dev:backend` at the repo root yourself first, or the proxy
   404s.
