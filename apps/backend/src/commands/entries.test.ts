@@ -91,7 +91,7 @@ function createTestEntry(childId: number, type: string = 'bottle'): Omit<Entry, 
     type: type as any,
     childId,
     occurredAt: '01/01/2026 - 10:00',
-    createdBy: 'Test User',
+    createdBy: 'Test Caregiver',
     createdAt: new Date().toISOString(),
     data: type === 'bottle' ? { how: 'bottle', amount: 100, who: 'Parent' } : 
            type === 'diaper' ? { how: 'poop', color: 'brown' } : {},

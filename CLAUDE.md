@@ -22,7 +22,7 @@ principles and decisions. Keep it updated as work lands and as new decisions are
 made, and check it before proposing designs. The key points:
 
 - **Principles** (check designs against these): no walled garden (exports easy,
-  instant, complete), never sell user data in any form, open source (MIT) and easy to
+  instant, complete), never sell caregiver data in any form, open source (MIT) and easy to
   self-host, green hosting (Leafcloud VPS), inclusive wording (accounts are
   *caregivers*), still minimal.
 - **Stack direction**: one Expo (React Native) codebase for iOS, Android and web,
@@ -84,7 +84,7 @@ no-accounts shared-settings model, is on its way out).
 - Docker builds use the repo root as build context (see `docker-compose.yml`) so
   they can use the root lockfile; ignores are in the root `.dockerignore`.
 - **Everything server-side is shared by everyone using the app** — there's one global
-  settings row, no per-user accounts. `enabledCategories` and `defaults` in Settings
+  settings row, no per-caregiver accounts. `enabledCategories` and `defaults` in Settings
   affect every device. Only `localStorage` is per-device: `bean.whoami`, `bean.theme`,
   `bean.onboarded`, `bean.lastFetchedAt`. When touching Settings UI, keep being explicit
   in the copy about which is which (see `SettingsPanel.tsx` hint text) — this confused
@@ -164,7 +164,7 @@ no-accounts shared-settings model, is on its way out).
 - Keep feature scope tight; if a refactor rides along with a feature (e.g. the
   `--cat-*` CSS indirection), call that out explicitly as "cleanup in service of this
   feature" rather than silently expanding scope.
-- README is written for non-technical users: lead with what/why + screenshots, keep
+- README is written for non-technical caregivers: lead with what/why + screenshots, keep
   install steps, push stack/architecture detail into `docs/TECHNICAL.md`.
 
 ## Icon / branding

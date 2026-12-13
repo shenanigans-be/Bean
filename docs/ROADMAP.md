@@ -15,7 +15,7 @@ against them.
 
 - **No walled garden.** Exports are easy, instant and complete. Leaving Beansprout (to
   self-host, to another app, or to nothing) is always a first-class path.
-- **User data is never sold, rented or shared for profit, in any form.** No ads, no
+- **Caregiver data is never sold, rented or shared for profit, in any form.** No ads, no
   third-party trackers. The privacy policy and ToS say this in terms that can't be
   quietly loosened (see §7).
 - **Open source and easy to self-host.** The hosted version is a convenience, not a
@@ -119,7 +119,7 @@ multi-tenant: caregivers ↔ children, many-to-many.
       Per-caregiver / per-device settings (theme etc.) stay separate.
 - [ ] Entry times stay local time with no time zone (as `occurredAt` is today):
       "14:30" means 14:30 wherever the caregiver was. Document this in
-      `docs/TECHNICAL.md` and the user docs, including the known trade-off (travel
+      `docs/TECHNICAL.md` and the caregiver-facing docs, including the known trade-off (travel
       across time zones can make entries look out of order).
 
 ### Safeguards, since everyone is a full admin

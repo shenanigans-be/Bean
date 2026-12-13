@@ -16,7 +16,7 @@ export function formatNow(): string {
 }
 
 /**
- * Reformats free-typed input into "dd/mm/yyyy - HH:MM" as the user types, inserting
+ * Reformats free-typed input into "dd/mm/yyyy - HH:MM" as the caregiver types, inserting
  * the /, -, and : separators automatically so they only ever need to type digits.
  * Ignores any non-digit characters already present (so it's safe to run on every
  * keystroke, including ones that land on top of a separator it just inserted).

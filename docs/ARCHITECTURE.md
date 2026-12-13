@@ -54,7 +54,7 @@ concerns isolated.
 **Never**:
 - Direct database queries
 - Business logic decisions
-- Auth checks (beyond extracting user from middleware)
+- Auth checks (beyond extracting the caregiver from middleware)
 
 ### Commands (Domain layer)
 
@@ -183,7 +183,7 @@ router.post('/', async (req, res) => {
 
   // 2. Build command from validated input + auth context
   const command: CreateChildCommand = {
-    caregiverId: req.user.id, // From auth middleware
+    caregiverId: req.caregiver.id, // From auth middleware
     name: input.data.name,
   };
 
@@ -245,7 +245,7 @@ apps/backend/src/
 │   │   └── ...           # One file per repository
 │   ├── auth/             # Auth infrastructure
 │   │   ├── sessionStore.ts
-│   │   └── middleware.ts # Express middleware to extract user
+│   │   └── middleware.ts # Express middleware to extract the caregiver
 │   └── email/            # Email infrastructure
 │       └── emailSender.ts
 │
@@ -284,7 +284,7 @@ router.post('/', async (req, res) => {
 
   // Build command
   const command: CreateEntryCommand = {
-    caregiverId: req.user.id,
+    caregiverId: req.caregiver.id,
     childId: parseInt(req.params.childId, 10),
     ...input.data,
   };

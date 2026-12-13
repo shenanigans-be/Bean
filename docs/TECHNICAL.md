@@ -74,7 +74,7 @@ Postgres tables (see `src/migrations.ts`):
 - **`entries`** — one row per logged event, belonging to a child (`child_id`).
   The API only exposes entries under their child:
   `/api/children/:childId/entries`. `type` is the category (`diaper`,
-  `bottle`, etc.), `occurred_at` is the user-entered `dd/mm/yyyy - HH:MM` string,
+  `bottle`, etc.), `occurred_at` is the caregiver-entered `dd/mm/yyyy - HH:MM` string,
   `occurred_at_sort` is a derived `yyyy-mm-dd HH:MM` string used only for chronological
   sorting (the display string doesn't sort correctly on its own since the day comes
   first), and `data` is a JSONB object with whatever fields that category needs.
