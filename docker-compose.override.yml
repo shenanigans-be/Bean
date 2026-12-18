@@ -1,0 +1,7 @@
+# Loaded automatically by `docker compose up` for plain-Docker use.
+# Coolify only reads docker-compose.yml and routes traffic through its proxy,
+# so it doesn't publish this port (which would clash between several copies).
+services:
+  frontend:
+    ports:
+      - "3000:80"

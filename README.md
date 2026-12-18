@@ -43,7 +43,8 @@ docker compose up --build
 ```
 
 Serves the whole thing on `http://localhost:3000` (change the port in
-`docker-compose.yml` if that's taken).
+`docker-compose.override.yml` if that's taken). Compose picks up that file automatically;
+Coolify only reads `docker-compose.yml`, so several copies can run on one server.
 
 ### Running it for development
 
